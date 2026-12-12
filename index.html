@@ -65,6 +65,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,selec
 <section class="view" id="v-admin"><h1>Administration</h1>
  <div class="card"><h2>Importer des CFCL (CSV)</h2><p class="mut">Colonnes reconnues : nom, province, territoire, superficie_ha, annee_attribution, statut_attribution, statut_psg. Les données restent dans votre navigateur.</p>
  <input type="file" id="f" accept=".csv"> <p id="fm" class="mut"></p><button class="btn sec" id="clr">Vider les données locales</button></div>
+ <div class="card" style="margin-top:14px"><h2>Importer depuis GeoCFCL (API)</h2><p class="mut">Source : rdc.geocfcl.org/api/applications. Le catalogue est conservé dans votre navigateur ; les polygones alimentent la couche CFCL de la carte pour la session en cours.</p><button class="btn" id="api">Charger depuis l’API</button> <label class="btn sec" style="display:inline-block">Importer le fichier JSON<input class="vh" type="file" id="fj" accept=".json"></label></div>
 </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
@@ -87,7 +88,7 @@ const local=location.protocol==="file:";/* sans adresse web (file://), pas de Re
 (local?sat:osm).addTo(M);if(local)$("#mapnote").innerHTML='<div class="note">Ouverture locale détectée : OpenStreetMap et le chargement de data/ ne fonctionnent pas sans adresse web. Utilisez le site en ligne ou un serveur local (python -m http.server).</div>';
 L.control.layers({"Plan (OpenStreetMap)":osm,"Imagerie satellite (Esri)":sat}).addTo(M);L.control.scale({metric:true,imperial:false}).addTo(M);
 /* couches de limites administratives : chargées depuis data/ (chemins relatifs, EPSG:4326) */
-GL.forEach(l=>{if(l[3]&&l[4])loadGJ(l[0],ft(l[3]),true,false)})}
+GL.forEach(l=>{if(l[3]&&l[4])loadGJ(l[0],ft(l[3]),true,false)});feedCfcl()}
 function legend(){const a=GL.filter(l=>G[l[0]]&&M.hasLayer(G[l[0]]));$("#lg").innerHTML=a.length?a.map(l=>`<p style="margin:4px 0;color:var(--txt)"><span style="display:inline-block;width:12px;height:12px;border:2px solid ${l[2]};margin-right:6px;vertical-align:-2px"></span>${l[1]}</p>`).join(""):"Aucune couche chargée."}
 function loadGJ(id,src,show,fit){const b=$("#b-"+id),c=$("#c-"+id),col=GL.find(l=>l[0]===id)[2],lim=id!=="cfcl";if(!M){b.textContent="carte indisponible";return}
 b.textContent="chargement…";src.then(t=>{const g=JSON.parse(t);
@@ -106,17 +107,28 @@ function route(){const h=location.hash.slice(1)||"accueil",[v,id]=h.split("-");c
 document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+k));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===k));
 if(k==="carte")initMap();if(k==="fiche")fiche(id);render()}
 function kpis(){const na='<span class="na">Données non disponibles</span>',n=D.length,c=f=>n?D.filter(f).length:null,sup=n?D.reduce((a,r)=>a+(+r.superficie_ha||0),0):null;
-const L=[["Nombre total de CFCL/IFC",n||null],["CFCL attribuées",c(r=>/attribu|accord/i.test(r.statut_attribution))],["Initiatives en cours",c(r=>/cours|ifc/i.test(r.statut_attribution))],["Avec PSG approuvé",c(r=>/approuv/i.test(r.statut_psg))],["Statut PSG inconnu",c(r=>!r.statut_psg)],["Superficie totale (ha)",sup?sup.toLocaleString("fr-FR"):null],["Couverture forestière initiale",null],["Couverture forestière actuelle",null],["Pertes forestières",null],["Gains forestiers",null]];
+const L=[["Nombre total de CFCL/IFC",n||null],["CFCL attribuées",c(r=>/attribu|accord/i.test(r.statut_attribution))],["Initiatives en cours",c(r=>/cours|ifc/i.test(r.statut_attribution))],["Avec PSG approuvé",c(r=>/^\s*(psg\s+)?approuv/i.test(r.statut_psg))],["Statut PSG inconnu",c(r=>!r.statut_psg)],["Superficie totale (ha)",sup?sup.toLocaleString("fr-FR"):null],["Couverture forestière initiale",null],["Couverture forestière actuelle",null],["Pertes forestières",null],["Gains forestiers",null]];
 $("#kpis").innerHTML=L.map(([t,v])=>`<div class="card kpi"><span class="mut">${t}</span>${v==null?na:`<b>${v}</b>`}</div>`).join("")}
 function render(){kpis();const opt=(sel,key)=>{const cur=sel.value,vals=[...new Set(D.map(r=>r[key]).filter(Boolean))].sort();sel.innerHTML=sel.options[0].outerHTML+vals.map(v=>`<option>${esc(v)}</option>`).join("");sel.value=cur};
 opt($("#fp"),"province");opt($("#fs"),"statut_psg");const q=$("#q").value.toLowerCase(),p=$("#fp").value,s=$("#fs").value;
 const R=D.map((r,i)=>({...r,i})).filter(r=>(!q||String(r.nom).toLowerCase().includes(q))&&(!p||r.province===p)&&(!s||r.statut_psg===s)).sort((a,b)=>String(a[sk]??"").localeCompare(String(b[sk]??""),"fr",{numeric:true})*sd);
 $("#tb").innerHTML=R.map(r=>`<tr onclick="location.hash='fiche-${r.i}'">${["nom","province","territoire","superficie_ha","annee_attribution","statut_attribution","statut_psg"].map(k=>`<td>${esc(r[k])||"—"}</td>`).join("")}</tr>`).join("");
 $("#tbe").textContent=D.length?(R.length?"":"Aucun résultat pour ces filtres."):"Aucune CFCL chargée. Importez un fichier dans l’espace Administration."}
-function fiche(id){const r=D[id];$("#fiche").innerHTML=!r?'<div class="card empty">CFCL introuvable.</div>':`<div class="grid"><div class="card"><h2>${esc(r.nom)}</h2>${["province","territoire","superficie_ha","annee_attribution","statut_attribution","statut_psg"].map(k=>`<p><span class="mut">${k.replace("_"," ")} :</span> ${esc(r[k])||"Non renseigné"}</p>`).join("")}</div><div class="card"><h2>Couverture forestière</h2><p class="na" style="color:var(--warn)">Données non disponibles</p></div></div><p><a class="btn sec" href="#catalogue">← Retour au catalogue</a></p>`}
+function fiche(id){const r=D[id];$("#fiche").innerHTML=!r?'<div class="card empty">CFCL introuvable.</div>':`<div class="grid"><div class="card"><h2>${esc(r.nom)}</h2>${["province","territoire","superficie_ha","annee_attribution","statut_attribution","statut_psg",...["secteur","groupement","organisation_appui","etape_demande"].filter(k=>r[k])].map(k=>`<p><span class="mut">${k.replace("_"," ")} :</span> ${esc(r[k])||"Non renseigné"}</p>`).join("")}</div><div class="card"><h2>Couverture forestière</h2><p class="na" style="color:var(--warn)">Données non disponibles</p></div></div><p><a class="btn sec" href="#catalogue">← Retour au catalogue</a></p>`}
 function parse(t){const L=t.replace(/\r/g,"").split("\n").filter(Boolean),sep=L[0].includes(";")?";":",",H=L[0].split(sep).map(h=>h.trim().toLowerCase());return L.slice(1).map(l=>{const c=l.split(sep);return Object.fromEntries(H.map((h,i)=>[h,(c[i]||"").trim()]))})}
 function save(){try{localStorage.setItem("cfcl",JSON.stringify(D))}catch(e){}}
 $("#f").onchange=e=>{const inp=e.target,file=inp.files[0];if(!file)return;$("#fm").textContent="Lecture du fichier…";file.text().then(t=>{const rows=t.trim()?parse(t):[];if(!rows.length){$("#fm").textContent="Aucune ligne de données : ajoutez au moins une CFCL sous la ligne d’en-têtes.";return}if(!("nom" in rows[0])){$("#fm").textContent="Colonne « nom » absente de la première ligne : import annulé.";return}D=rows;save();$("#fm").textContent=rows.length+" ligne(s) importée(s).";render()}).catch(()=>{$("#fm").textContent="Fichier illisible : enregistrez-le en CSV UTF-8."}).finally(()=>{inp.value=""})};
+const API="https://rdc.geocfcl.org/api/applications/?format=json";let GEO=null;
+function fromAPI(arr){GEO={type:"FeatureCollection",features:[]};
+return arr.map(a=>{(a.locations&&a.locations.features||[]).forEach(f=>{if(f.geometry)GEO.features.push({type:"Feature",geometry:f.geometry,properties:{Nom:a.name,Province:a.province,Territoire:a.territory,"Superficie (ha)":a.area,Statut:a.status}})});
+const ok=a.status==="Accordé",enc=/traitement/i.test(a.status||"");
+return {nom:a.name,province:a.province,territoire:a.territory,superficie_ha:a.area,annee_attribution:ok?(a.year_of_approval||(a.approval_date||"").slice(0,4)):"",statut_attribution:ok?"Attribuée":enc?"En cours (IFC)":(a.status||""),statut_psg:a.smp_approved?"PSG approuvé":"PSG non approuvé",secteur:a.sector,groupement:a.group,organisation_appui:[a.supporting_org,a.supporting_org_2,a.supporting_org_3].filter(Boolean).join(", "),etape_demande:a.application_stage}})}
+
+function feedCfcl(){if(M&&GEO&&GEO.features.length)loadGJ("cfcl",Promise.resolve(JSON.stringify(GEO)),true,false)}
+function importJSON(src){$("#fm").textContent="Lecture des données…";src.then(t=>{const j=JSON.parse(t),arr=Array.isArray(j)?j:j.results;if(!Array.isArray(arr)||!arr.length||!("name" in arr[0]))throw Error("format");
+D=fromAPI(arr);save();$("#fm").textContent=D.length+" CFCL/IFC importées ; "+GEO.features.length+" polygone(s) pour la carte.";render();feedCfcl()}).catch(e=>{$("#fm").textContent=e.message==="reseau"?"Chargement direct impossible (restriction du navigateur ou serveur inaccessible) : ouvrez l’adresse de l’API, enregistrez la page en .json (Ctrl + S), puis utilisez « Importer le fichier JSON ».":"Fichier non conforme à l’API GeoCFCL (champ « name » attendu)."})}
+$("#api").onclick=()=>importJSON(fetch(API).then(r=>{if(!r.ok)throw Error("reseau");return r.text()},()=>{throw Error("reseau")}));
+$("#fj").onchange=e=>{const inp=e.target;if(inp.files[0])importJSON(inp.files[0].text());inp.value=""};
 $("#clr").onclick=()=>{D=[];save();$("#fm").textContent="Données locales supprimées.";render()};
 ["#q","#fp","#fs"].forEach(s=>$(s).oninput=render);
 document.querySelectorAll("th").forEach(th=>th.onclick=()=>{sd=sk===th.dataset.k?-sd:1;sk=th.dataset.k;render()});
