@@ -77,6 +77,7 @@ $("#nav").innerHTML=Object.entries(V).map(([k,v])=>`<a href="#${k}" data-v="${k}
 const GL=[["cfcl","CFCL","#1f5e3b"],["prov","Provinces","#9a5b00","data/RDC_provinces.geojson",1],["terr","Territoires et communes","#7b6b3a","data/Unites_administratives.geojson",0],["couv","Couverture forestière"],["perte","Pertes forestières"],["gain","Gains forestiers"],["alerte","Alertes"]];
 $("#layers").innerHTML=GL.map(([id,nom,col])=>col?`<div class="ly"><label class="chk"><input type="checkbox" id="c-${id}" disabled> ${nom}</label><span class="badge" id="b-${id}">non chargée</span><br><label class="btn sec sm">Importer un GeoJSON<input class="vh" type="file" accept=".geojson,.json" data-l="${id}"></label></div>`:`<div class="ly"><label class="chk"><input type="checkbox" disabled> ${nom}</label><span class="badge">GEE · phase 5</span></div>`).join("");
 let M=null;const G={};
+const CAT={"Attribuée, PSG approuvé":{col:"#1f5e3b"},"Attribuée, sans PSG approuvé":{col:"#d97706"},"En cours (IFC)":{col:"#2563eb",dash:"6 4"},"Autre statut":{col:"#6b7280",dash:"2 4"}};
 GL.forEach(l=>{if(l[3])$("#c-"+l[0]).disabled=false});/* cases des couches data/ actives dès le départ ; chargement à la demande */
 const LF={prov:["nom_prov"],terr:["NOM","TYPE","CODE_INS"]},ft=u=>fetch(u).then(r=>{if(!r.ok)throw Error(r.status);return r.text()});
 function initMap(){if(M){M.invalidateSize();return}
@@ -89,13 +90,15 @@ const local=location.protocol==="file:";/* sans adresse web (file://), pas de Re
 L.control.layers({"Plan (OpenStreetMap)":osm,"Imagerie satellite (Esri)":sat}).addTo(M);L.control.scale({metric:true,imperial:false}).addTo(M);
 /* couches de limites administratives : chargées depuis data/ (chemins relatifs, EPSG:4326) */
 GL.forEach(l=>{if(l[3]&&l[4])loadGJ(l[0],ft(l[3]),true,false)});feedCfcl()}
-function legend(){const a=GL.filter(l=>G[l[0]]&&M.hasLayer(G[l[0]]));$("#lg").innerHTML=a.length?a.map(l=>`<p style="margin:4px 0;color:var(--txt)"><span style="display:inline-block;width:12px;height:12px;border:2px solid ${l[2]};margin-right:6px;vertical-align:-2px"></span>${l[1]}</p>`).join(""):"Aucune couche chargée."}
+const sw=(c,d)=>`<span style="display:inline-block;width:14px;height:12px;border:2px ${d?"dashed":"solid"} ${c};background:${c}44;margin-right:6px;vertical-align:-2px"></span>`;
+function legend(){const CN={};if(GEO)GEO.features.forEach(f=>{const k=f.properties["Catégorie"];CN[k]=(CN[k]||0)+1});const a=GL.filter(l=>G[l[0]]&&M.hasLayer(G[l[0]]));
+$("#lg").innerHTML=a.length?a.map(l=>l[0]==="cfcl"&&GEO?`<p style="margin:6px 0 2px;color:var(--txt)"><b>CFCL</b></p>`+Object.entries(CAT).filter(([k])=>CN[k]).map(([k,v])=>`<p style="margin:3px 0 3px 8px;color:var(--txt)">${sw(v.col,v.dash)}${k} (${CN[k]})</p>`).join("")+`<p class="mut" style="font-size:12px;margin:4px 0">Seules les CFCL ayant un polygone dans GeoCFCL sont cartographiées : ${GEO.features.length} polygone(s) pour ${D.length} entrées du catalogue.</p>`:`<p style="margin:4px 0;color:var(--txt)">${sw(l[2],0)}${l[1]}</p>`).join(""):"Aucune couche chargée."}
 function loadGJ(id,src,show,fit){const b=$("#b-"+id),c=$("#c-"+id),col=GL.find(l=>l[0]===id)[2],lim=id!=="cfcl";if(!M){b.textContent="carte indisponible";return}
 b.textContent="chargement…";src.then(t=>{const g=JSON.parse(t);
 if(!g||!/^(FeatureCollection|Feature|GeometryCollection|Polygon|MultiPolygon|Point|MultiPoint|LineString|MultiLineString)$/.test(g.type))throw Error("type");
 if(g.crs&&!/4326|CRS84/.test(JSON.stringify(g.crs))){b.textContent="CRS non pris en charge : reprojeter en EPSG:4326";return}
 if(G[id])M.removeLayer(G[id]);
-G[id]=L.geoJSON(g,{style:{smoothFactor:2,color:col,weight:id==="terr"?1:2,fillOpacity:lim?0:.25},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:col,fillOpacity:.6}),onEachFeature:(f,l)=>{const p=f.properties||{};l.bindPopup(Object.entries(p).filter(([k])=>!LF[id]||LF[id].includes(k)).slice(0,12).map(([k,v])=>`<b>${esc(k)}</b> : ${esc(typeof v==="object"?JSON.stringify(v):v)}`).join("<br>")||"Aucun attribut")}});
+G[id]=L.geoJSON(g,{style:id==="cfcl"?(f=>{const c=CAT[(f.properties||{})["Catégorie"]];return c?{smoothFactor:2,color:c.col,weight:2,fillOpacity:.3,dashArray:c.dash||null}:{smoothFactor:2,color:col,weight:2,fillOpacity:.25}}):{smoothFactor:2,color:col,weight:id==="terr"?1:2,fillOpacity:0},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:col,fillOpacity:.6}),onEachFeature:(f,l)=>{const p=f.properties||{};l.bindPopup(Object.entries(p).filter(([k])=>!LF[id]||LF[id].includes(k)).slice(0,12).map(([k,v])=>`<b>${esc(k)}</b> : ${esc(typeof v==="object"?JSON.stringify(v):v)}`).join("<br>")||"Aucun attribut")}});
 c.disabled=false;c.checked=show;if(show)G[id].addTo(M);b.textContent=(g.features?g.features.length:1)+" entité(s)";
 if(fit){const bb=G[id].getBounds();if(bb.isValid())M.fitBounds(bb)}
 if(G.cfcl&&M.hasLayer(G.cfcl))G.cfcl.bringToFront();legend()}).catch(()=>{c.checked=false;b.textContent="données introuvables ou invalides : importer un GeoJSON"})}
@@ -120,8 +123,8 @@ function save(){try{localStorage.setItem("cfcl",JSON.stringify(D))}catch(e){}}
 $("#f").onchange=e=>{const inp=e.target,file=inp.files[0];if(!file)return;$("#fm").textContent="Lecture du fichier…";file.text().then(t=>{const rows=t.trim()?parse(t):[];if(!rows.length){$("#fm").textContent="Aucune ligne de données : ajoutez au moins une CFCL sous la ligne d’en-têtes.";return}if(!("nom" in rows[0])){$("#fm").textContent="Colonne « nom » absente de la première ligne : import annulé.";return}D=rows;save();$("#fm").textContent=rows.length+" ligne(s) importée(s).";render()}).catch(()=>{$("#fm").textContent="Fichier illisible : enregistrez-le en CSV UTF-8."}).finally(()=>{inp.value=""})};
 const API="https://rdc.geocfcl.org/api/applications/?format=json";let GEO=null;
 function fromAPI(arr){GEO={type:"FeatureCollection",features:[]};
-return arr.map(a=>{(a.locations&&a.locations.features||[]).forEach(f=>{if(f.geometry)GEO.features.push({type:"Feature",geometry:f.geometry,properties:{Nom:a.name,Province:a.province,Territoire:a.territory,"Superficie (ha)":a.area,Statut:a.status}})});
-const ok=a.status==="Accordé",enc=/traitement/i.test(a.status||"");
+return arr.map(a=>{const ok=a.status==="Accordé",enc=/traitement/i.test(a.status||""),cat=ok?(a.smp_approved?"Attribuée, PSG approuvé":"Attribuée, sans PSG approuvé"):enc?"En cours (IFC)":"Autre statut";
+(a.locations&&a.locations.features||[]).forEach(f=>{if(f.geometry)GEO.features.push({type:"Feature",geometry:f.geometry,properties:{Nom:a.name,Province:a.province,Territoire:a.territory,"Superficie (ha)":a.area,"Catégorie":cat}})});
 return {nom:a.name,province:a.province,territoire:a.territory,superficie_ha:a.area,annee_attribution:ok?(a.year_of_approval||(a.approval_date||"").slice(0,4)):"",statut_attribution:ok?"Attribuée":enc?"En cours (IFC)":(a.status||""),statut_psg:a.smp_approved?"PSG approuvé":"PSG non approuvé",secteur:a.sector,groupement:a.group,organisation_appui:[a.supporting_org,a.supporting_org_2,a.supporting_org_3].filter(Boolean).join(", "),etape_demande:a.application_stage}})}
 
 function feedCfcl(){if(M&&GEO&&GEO.features.length)loadGJ("cfcl",Promise.resolve(JSON.stringify(GEO)),true,false)}
