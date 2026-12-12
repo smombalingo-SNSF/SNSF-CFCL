@@ -6,6 +6,7 @@
 <title>Système national de surveillance forestière des CFCL — RDC</title>
 <meta name="claude:search" content="Prototype d’application web de surveillance forestière nationale centrée sur les concessions forestières communautaires. Navigation entre accueil, tableau de bord, carte, catalogue, fiches, suivi temporel, comparaison et administration, avec import CSV local. Interface verte et sobre, de type plateforme de veille environnementale.">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#f5f7f5;--surf:#fff;--txt:#1d2a22;--mut:#5c6b62;--line:#dfe6e1;--pri:#1f5e3b;--pri2:#2f7d52;--acc:#e8f2ec;--warn:#9a5b00;color-scheme:light}
@@ -23,7 +24,8 @@ main{max-width:1200px;margin:0 auto;padding:24px 20px}h1{font-size:26px;margin:0
 .kpi b{display:block;font-size:22px;color:var(--pri)}.kpi .na{font-size:14px;color:var(--warn);font-weight:600}
 .btn{display:inline-block;background:var(--pri);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;text-decoration:none;font:inherit}
 .btn.sec{background:var(--acc);color:var(--pri)}
-.map{height:60vh;min-height:320px;border-radius:10px;border:1px solid var(--line);background:repeating-linear-gradient(45deg,var(--acc),var(--acc) 12px,var(--surf) 12px,var(--surf) 24px);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.map{height:70vh;min-height:360px;border-radius:10px;border:1px solid var(--line);position:relative;isolation:isolate;background:var(--acc)}.leaflet-popup-content{font:13px/1.4 Inter,system-ui,sans-serif;color:#1d2a22}
+.ly{padding:6px 0;border-bottom:1px solid var(--line)}.ly label.chk{display:flex;gap:6px;align-items:center;margin:0;color:var(--txt)}.ly input[type=checkbox]{width:auto}.btn.sm{padding:4px 8px;font-size:13px;margin-top:4px}.btn:focus-within{outline:2px solid var(--pri2);outline-offset:2px}.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .split{display:grid;gap:14px;grid-template-columns:260px 1fr}@media(max-width:760px){.split{grid-template-columns:1fr}}
 label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,select{width:100%;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--surf);color:var(--txt);font:inherit}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}th{cursor:pointer;color:var(--mut)}tbody tr{cursor:pointer}tbody tr:hover{background:var(--acc)}
@@ -38,7 +40,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,selec
 <section class="view" id="v-accueil">
  <h1>Système national de surveillance forestière des CFCL — RDC</h1>
  <p class="mut">Surveillance de la couverture forestière nationale et suivi-évaluation des Concessions forestières des communautés locales, depuis leur attribution.</p>
- <div class="note">Prototype de phase 1 : structure, navigation et design. Aucune donnée réelle n’est encore chargée ; aucun résultat forestier n’est affiché.</div>
+ <div class="note">Prototype de phase 2 : carte interactive intégrée (fonds de carte, import de couches GeoJSON). Aucune donnée réelle n’est encore chargée ; aucun résultat forestier n’est affiché.</div>
  <div class="grid">
   <a class="card" href="#tableau" style="text-decoration:none;color:inherit"><h2>Tableau de bord</h2><span class="mut">Indicateurs nationaux</span></a>
   <a class="card" href="#carte" style="text-decoration:none;color:inherit"><h2>Carte interactive</h2><span class="mut">Forêts, pertes, CFCL</span></a>
@@ -48,8 +50,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,selec
 </section>
 <section class="view" id="v-tableau"><h1>Tableau de bord national</h1><p class="mut">Valeurs calculées à partir des données chargées uniquement.</p><div class="grid" id="kpis"></div></section>
 <section class="view" id="v-carte"><h1>Carte interactive nationale</h1>
- <div class="split"><div class="card"><h2>Couches</h2><div id="layers"></div><h2 style="margin-top:14px">Légende</h2><p class="mut">Aucune couche chargée.</p></div>
- <div class="map"><div><b>Moteur cartographique à intégrer en phase 2</b><br><span class="mut">Fond de carte, limites administratives, CFCL et rasters forestiers à connecter.</span></div></div></div>
+ <div class="split"><div class="card"><h2>Couches</h2><div id="layers"></div><p class="mut" style="font-size:13px">Limites : UNDP (2010), simplifiées pour l’affichage. Imports GeoJSON en WGS 84 (EPSG:4326), conservés uniquement dans votre navigateur.</p><div id="mapnote"></div><h2 style="margin-top:14px">Légende</h2><div id="lg" class="mut">Aucune couche chargée.</div></div>
+ <div class="map" id="map" role="region" aria-label="Carte interactive de la RDC"></div></div>
 </section>
 <section class="view" id="v-catalogue"><h1>Catalogue des CFCL</h1>
  <div class="card"><div class="grid"><div><label>Recherche</label><input id="q" placeholder="Nom de la CFCL"></div><div><label>Province</label><select id="fp"><option value="">Toutes</option></select></div><div><label>Statut du PSG</label><select id="fs"><option value="">Tous</option></select></div></div></div>
@@ -65,16 +67,42 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,selec
  <input type="file" id="f" accept=".csv"> <p id="fm" class="mut"></p><button class="btn sec" id="clr">Vider les données locales</button></div>
 </section>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
 const V={accueil:"Accueil",tableau:"Tableau de bord",carte:"Carte",catalogue:"Catalogue",suivi:"Suivi",comparaison:"Comparaison PSG",analyses:"Analyses",rapports:"Rapports",admin:"Administration"};
 const $=s=>document.querySelector(s);let D=[],sk="nom",sd=1;
 try{D=JSON.parse(localStorage.getItem("cfcl")||"[]")}catch(e){D=[]}
 $("#nav").innerHTML=Object.entries(V).map(([k,v])=>`<a href="#${k}" data-v="${k}">${v}</a>`).join("");
-["CFCL","Limites administratives","Couverture forestière","Pertes forestières","Gains forestiers","Alertes"].forEach(l=>$("#layers").insertAdjacentHTML("beforeend",`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto"> ${l} <span class="badge">non chargée</span></label>`));
+const GL=[["cfcl","CFCL","#1f5e3b"],["prov","Provinces","#9a5b00","data/provinces.geojson",1],["terr","Territoires et communes","#7b6b3a","data/territoires.geojson",0],["couv","Couverture forestière"],["perte","Pertes forestières"],["gain","Gains forestiers"],["alerte","Alertes"]];
+$("#layers").innerHTML=GL.map(([id,nom,col])=>col?`<div class="ly"><label class="chk"><input type="checkbox" id="c-${id}" disabled> ${nom}</label><span class="badge" id="b-${id}">non chargée</span><br><label class="btn sec sm">Importer un GeoJSON<input class="vh" type="file" accept=".geojson,.json" data-l="${id}"></label></div>`:`<div class="ly"><label class="chk"><input type="checkbox" disabled> ${nom}</label><span class="badge">GEE · phase 5</span></div>`).join("");
+let M=null;const G={};
+function initMap(){if(M){M.invalidateSize();return}
+if(!window.L){$("#map").innerHTML='<div class="empty">Bibliothèque cartographique indisponible : vérifiez la connexion.</div>';return}
+M=L.map("map",{center:[-2.9,23.7],zoom:5,minZoom:3,worldCopyJump:true});/* affichage en Web Mercator (EPSG:3857) ; centre RDC en WGS 84 */
+const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© contributeurs OpenStreetMap"});
+const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Imagerie © Esri, Maxar, Earthstar Geographics"});
+const local=location.protocol==="file:";/* sans adresse web (file://), pas de Referer : OpenStreetMap refuse les tuiles et fetch(data/) est bloqué */
+(local?sat:osm).addTo(M);if(local)$("#mapnote").innerHTML='<div class="note">Ouverture locale détectée : OpenStreetMap et le chargement de data/ ne fonctionnent pas sans adresse web. Utilisez le site en ligne ou un serveur local (python -m http.server).</div>';
+L.control.layers({"Plan (OpenStreetMap)":osm,"Imagerie satellite (Esri)":sat}).addTo(M);L.control.scale({metric:true,imperial:false}).addTo(M);
+/* couches de limites administratives : chargées depuis data/ (chemins relatifs, EPSG:4326) */
+GL.forEach(l=>{if(l[3])loadGJ(l[0],fetch(l[3]).then(r=>{if(!r.ok)throw Error(r.status);return r.text()}),!!l[4],false)})}
+function legend(){const a=GL.filter(l=>G[l[0]]&&M.hasLayer(G[l[0]]));$("#lg").innerHTML=a.length?a.map(l=>`<p style="margin:4px 0;color:var(--txt)"><span style="display:inline-block;width:12px;height:12px;border:2px solid ${l[2]};margin-right:6px;vertical-align:-2px"></span>${l[1]}</p>`).join(""):"Aucune couche chargée."}
+function loadGJ(id,src,show,fit){const b=$("#b-"+id),c=$("#c-"+id),col=GL.find(l=>l[0]===id)[2],lim=id!=="cfcl";if(!M){b.textContent="carte indisponible";return}
+src.then(t=>{const g=JSON.parse(t);
+if(!g||!/^(FeatureCollection|Feature|GeometryCollection|Polygon|MultiPolygon|Point|MultiPoint|LineString|MultiLineString)$/.test(g.type))throw Error("type");
+if(g.crs&&!/4326|CRS84/.test(JSON.stringify(g.crs))){b.textContent="CRS non pris en charge : reprojeter en EPSG:4326";return}
+if(G[id])M.removeLayer(G[id]);
+G[id]=L.geoJSON(g,{style:{color:col,weight:id==="terr"?1:2,fillOpacity:lim?0:.25},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:col,fillOpacity:.6}),onEachFeature:(f,l)=>{const p=f.properties||{};l.bindPopup(Object.entries(p).slice(0,12).map(([k,v])=>`<b>${esc(k)}</b> : ${esc(typeof v==="object"?JSON.stringify(v):v)}`).join("<br>")||"Aucun attribut")}});
+c.disabled=false;c.checked=show;if(show)G[id].addTo(M);b.textContent=(g.features?g.features.length:1)+" entité(s)";
+if(fit){const bb=G[id].getBounds();if(bb.isValid())M.fitBounds(bb)}
+if(G.cfcl&&M.hasLayer(G.cfcl))G.cfcl.bringToFront();legend()}).catch(()=>{b.textContent="données introuvables ou invalides : importer un GeoJSON"})}
+$("#layers").addEventListener("change",e=>{const t=e.target;
+if(t.type==="file"&&t.files[0]){loadGJ(t.dataset.l,t.files[0].text(),true,true);t.value=""}
+else if(t.id&&t.id.startsWith("c-")){const l=G[t.id.slice(2)];if(l){t.checked?l.addTo(M):M.removeLayer(l);if(G.cfcl&&M.hasLayer(G.cfcl))G.cfcl.bringToFront();legend()}}});
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 function route(){const h=location.hash.slice(1)||"accueil",[v,id]=h.split("-");const k=document.getElementById("v-"+v)?v:"accueil";
 document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+k));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===k));
-if(k==="fiche")fiche(id);render()}
+if(k==="carte")initMap();if(k==="fiche")fiche(id);render()}
 function kpis(){const na='<span class="na">Données non disponibles</span>',n=D.length,c=f=>n?D.filter(f).length:null,sup=n?D.reduce((a,r)=>a+(+r.superficie_ha||0),0):null;
 const L=[["Nombre total de CFCL/IFC",n||null],["CFCL attribuées",c(r=>/attribu|accord/i.test(r.statut_attribution))],["Initiatives en cours",c(r=>/cours|ifc/i.test(r.statut_attribution))],["Avec PSG approuvé",c(r=>/approuv/i.test(r.statut_psg))],["Statut PSG inconnu",c(r=>!r.statut_psg)],["Superficie totale (ha)",sup?sup.toLocaleString("fr-FR"):null],["Couverture forestière initiale",null],["Couverture forestière actuelle",null],["Pertes forestières",null],["Gains forestiers",null]];
 $("#kpis").innerHTML=L.map(([t,v])=>`<div class="card kpi"><span class="mut">${t}</span>${v==null?na:`<b>${v}</b>`}</div>`).join("")}
