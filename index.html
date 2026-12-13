@@ -27,8 +27,10 @@ main{max-width:1200px;margin:0 auto;padding:24px 20px}h1{font-size:26px;margin:0
 .map{height:70vh;min-height:360px;border-radius:10px;border:1px solid var(--line);position:relative;isolation:isolate;background:var(--acc)}.leaflet-popup-content{font:13px/1.4 Inter,system-ui,sans-serif;color:#1d2a22}
 .legend{background:var(--surf);color:var(--txt);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.25);padding:8px 12px;font:12px/1.45 Inter,system-ui,sans-serif;max-width:260px;max-height:55vh;overflow:auto}
 .legend summary{cursor:pointer;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pri)}.legend h4{margin:10px 0 4px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);font-weight:600}
-.legend .r{display:flex;align-items:center;gap:8px;margin:3px 0}.legend .r b{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}.legend .sw{width:18px;height:12px;border-radius:2px;flex:none}.legend .ln{width:18px;height:0;flex:none}.legend .nt{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);color:var(--mut);font-size:11px}
-.ly{padding:6px 0;border-bottom:1px solid var(--line)}.ly label.chk{display:flex;gap:6px;align-items:center;margin:0;color:var(--txt)}.ly input[type=checkbox]{width:auto}.btn.sm{padding:4px 8px;font-size:13px;margin-top:4px}.btn:focus-within{outline:2px solid var(--pri2);outline-offset:2px}.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.legend .r{display:flex;align-items:center;gap:8px;margin:3px 0}.legend .r b{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}.sw{display:inline-block;width:18px;height:12px;border-radius:2px;flex:none}.legend .ln{width:18px;height:0;flex:none}.legend .nt{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);color:var(--mut);font-size:11px}
+.g2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-top:14px}.pr{display:grid;grid-template-columns:130px 1fr 38px;gap:8px;align-items:center;margin:5px 0;font-size:13px}.pr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pr b{text-align:right}
+.hb{display:flex;height:14px;border-radius:3px;overflow:hidden;min-width:4px}.hb i{display:block}.yc{display:flex;align-items:flex-end;gap:8px;height:190px;padding-top:6px}.yc>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}.yc i{display:block;width:70%;background:var(--pri);border-radius:3px 3px 0 0;min-height:2px}.yv{font-size:12px;font-weight:600}.yl{font-size:11px;color:var(--mut)}
+.dl summary{cursor:pointer;color:var(--pri);font-size:13px;margin-top:10px}.ly{padding:6px 0;border-bottom:1px solid var(--line)}.ly label.chk{display:flex;gap:6px;align-items:center;margin:0;color:var(--txt)}.ly input[type=checkbox]{width:auto}.btn.sm{padding:4px 8px;font-size:13px;margin-top:4px}.btn:focus-within{outline:2px solid var(--pri2);outline-offset:2px}.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .split{display:grid;gap:14px;grid-template-columns:260px 1fr}@media(max-width:760px){.split{grid-template-columns:1fr}}
 label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,select{width:100%;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--surf);color:var(--txt);font:inherit}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}th{cursor:pointer;color:var(--mut)}tbody tr{cursor:pointer}tbody tr:hover{background:var(--acc)}
@@ -51,7 +53,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,selec
   <a class="card" href="#comparaison" style="text-decoration:none;color:inherit"><h2>Analyses forestières</h2><span class="mut">Comparaison selon le PSG</span></a>
  </div>
 </section>
-<section class="view" id="v-tableau"><h1>Tableau de bord national</h1><p class="mut">Valeurs calculées à partir des données chargées uniquement.</p><div class="grid" id="kpis"></div></section>
+<section class="view" id="v-tableau"><h1>Tableau de bord national</h1><p class="mut">Valeurs calculées à partir des données chargées uniquement.</p><p class="mut" id="dsrc" style="font-size:13px"></p><div class="grid" id="kpis"></div><div class="g2" id="dash"></div><p class="mut" style="font-size:12px;margin-top:14px">Superficie : champ « area » de GeoCFCL (hectares, unité supposée). Les catégories sont déduites du statut d’attribution et de l’approbation du PSG. Ce tableau est descriptif et n’établit aucun effet causal du PSG.</p></section>
 <section class="view" id="v-carte"><h1>Carte interactive nationale</h1>
  <div class="split"><div class="card"><h2>Couches</h2><div id="layers"></div><p class="mut" style="font-size:13px">Limites : fichiers fournis (territoires : source UNDP, 2010). Imports GeoJSON en WGS 84 (EPSG:4326), conservés uniquement dans votre navigateur.</p><div id="mapnote"></div></div>
  <div class="map" id="map" role="region" aria-label="Carte interactive de la RDC"></div></div>
@@ -64,7 +66,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,selec
 <section class="view" id="v-suivi"><h1>Suivi historique forestier</h1><div class="card empty">Données non disponibles. Les séries annuelles seront produites par Google Earth Engine (phase 5).</div></section>
 <section class="view" id="v-comparaison"><h1>Comparaison selon le statut du PSG</h1><div class="note">Une comparaison descriptive n’établit pas un effet causal du PSG.</div><div class="card empty">Données non disponibles (phase 6).</div></section>
 <section class="view" id="v-analyses"><h1>Analyses statistiques</h1><div class="card empty">Données non disponibles (phase 7).</div></section>
-<section class="view" id="v-rapports"><h1>Rapports et exportations</h1><div class="card"><button class="btn" id="exp">Exporter le catalogue (CSV)</button> <span class="mut" id="expm"></span></div></section>
+<section class="view" id="v-rapports"><h1>Rapports et exportations</h1><div class="card"><button class="btn" id="exp">Exporter le catalogue (CSV)</button> <span class="mut" id="expm"></span></div>
+ <div class="card" style="margin-top:14px"><h2>Données pour Google Earth Engine</h2><p class="mut">Une ligne par CFCL ayant un polygone dans GeoCFCL (géométries complètes, WGS 84, EPSG:4326), avec identifiant, statuts, année d’attribution et statut du PSG. À importer comme table dans Earth Engine (Assets > New > Table upload > CSV).</p><a class="btn sec" href="data/cfcl_gee.csv" download>Télécharger cfcl_gee.csv</a></div></section>
 <section class="view" id="v-admin"><h1>Administration</h1>
  <div class="card"><h2>Importer des CFCL (CSV)</h2><p class="mut">Colonnes reconnues : nom, province, territoire, superficie_ha, annee_attribution, statut_attribution, statut_psg. Les données restent dans votre navigateur.</p>
  <input type="file" id="f" accept=".csv"> <p id="fm" class="mut"></p><button class="btn sec" id="clr">Vider les données locales</button></div>
@@ -117,9 +120,21 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 function route(){const h=location.hash.slice(1)||"accueil",[v,id]=h.split("-");const k=document.getElementById("v-"+v)?v:"accueil";
 document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+k));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===k));
 if(k==="carte")initMap();if(k==="fiche")fiche(id);render()}
-function kpis(){const na='<span class="na">Données non disponibles</span>',n=D.length,c=f=>n?D.filter(f).length:null,sup=n?D.reduce((a,r)=>a+(+r.superficie_ha||0),0):null;
-const L=[["Nombre total de CFCL/IFC",n||null],["CFCL attribuées",c(r=>/attribu|accord/i.test(r.statut_attribution))],["Initiatives en cours",c(r=>/cours|ifc/i.test(r.statut_attribution))],["Avec PSG approuvé",c(r=>/^\s*(psg\s+)?approuv/i.test(r.statut_psg))],["Statut PSG inconnu",c(r=>!r.statut_psg)],["Superficie totale (ha)",sup?sup.toLocaleString("fr-FR"):null],["Couverture forestière initiale",null],["Couverture forestière actuelle",null],["Pertes forestières",null],["Gains forestiers",null]];
-$("#kpis").innerHTML=L.map(([t,v])=>`<div class="card kpi"><span class="mut">${t}</span>${v==null?na:`<b>${v}</b>`}</div>`).join("")}
+const isEnc=r=>/cours|ifc/i.test(r.statut_attribution||""),isAtt=r=>/attribu|accord/i.test(r.statut_attribution||"")&&!isEnc(r),isPsg=r=>/^\s*(psg\s+)?approuv/i.test(r.statut_psg||"");
+const catOf=r=>isEnc(r)?"En cours (IFC)":isAtt(r)?(isPsg(r)?"Attribuée, PSG approuvé":"Attribuée, sans PSG approuvé"):"Autre statut",fr=x=>Math.round(x).toLocaleString("fr-FR");
+function kpis(){const na='<span class="na">Données non disponibles</span>',n=D.length,c=f=>n?D.filter(f).length:null,ha=f=>n?fr(D.filter(f).reduce((a,r)=>a+(+r.superficie_ha||0),0)):null;
+$("#dsrc").textContent=GEO?"Source : GeoCFCL"+(UPD?", données au "+new Date(UPD).toLocaleDateString("fr-FR"):""):(n?"Source : données importées localement.":"Aucune donnée chargée : voir la vue Administration.");
+const L=[["Nombre total de CFCL/IFC",n||null],["CFCL attribuées",c(isAtt)],["Initiatives en cours",c(isEnc)],["Attribuées avec PSG approuvé",c(r=>isAtt(r)&&isPsg(r))],["Attribuées sans PSG approuvé",c(r=>isAtt(r)&&!isPsg(r))],["Statut PSG non renseigné",c(r=>!r.statut_psg)],["Superficie attribuée (ha)",ha(isAtt)],["Superficie des initiatives en cours (ha)",ha(isEnc)],["Couverture forestière initiale",null],["Couverture forestière actuelle",null],["Pertes forestières",null],["Gains forestiers",null]];
+$("#kpis").innerHTML=L.map(([t,v])=>`<div class="card kpi"><span class="mut">${t}</span>${v==null?na:`<b>${v}</b>`}</div>`).join("");dash()}
+function dash(){const el=$("#dash");if(!D.length){el.innerHTML='<div class="card empty" style="grid-column:1/-1">Aucun graphique : aucune donnée chargée.</div>';return}
+const keys=Object.keys(CAT),P={};D.forEach(r=>{const p=r.province||"Non renseignée",k=catOf(r),o=P[p]||(P[p]={t:0,ha:0});o[k]=(o[k]||0)+1;o.t++;o.ha+=+r.superficie_ha||0});
+const rows=Object.entries(P).sort((x,y)=>y[1].t-x[1].t),mx=Math.max(...rows.map(r=>r[1].t));
+const leg=keys.map(k=>`<span style="display:inline-flex;align-items:center;gap:6px;margin:0 14px 4px 0;font-size:12px">${sw(CAT[k].col,CAT[k].dash)}${k}</span>`).join("");
+const bars=rows.map(([p,o])=>`<div class="pr"><span title="${esc(p)}">${esc(p)}</span><div><div class="hb" style="width:${(o.t/mx*100).toFixed(1)}%">${keys.filter(k=>o[k]).map(k=>`<i style="flex:${o[k]};background:${CAT[k].col}" title="${k} : ${o[k]}"></i>`).join("")}</div></div><b>${o.t}</b></div>`).join("");
+const hd=["Province","PSG approuvé","Sans PSG","En cours","Autre","Total","Superficie (ha)"],tb=rows.map(([p,o])=>`<tr><td>${esc(p)}</td>${keys.map(k=>`<td>${o[k]||0}</td>`).join("")}<td><b>${o.t}</b></td><td>${fr(o.ha)}</td></tr>`).join("");
+const Y={};D.filter(isAtt).forEach(r=>{const y=String(r.annee_attribution||"");if(/^\d{4}$/.test(y))Y[y]=(Y[y]||0)+1});const ys=Object.keys(Y).sort(),my=Math.max(1,...ys.map(y=>Y[y]));
+const yc=ys.length?`<div class="yc">${ys.map(y=>`<div><span class="yv">${Y[y]}</span><i style="height:${Math.round(Y[y]/my*130)}px"></i><span class="yl">${y}</span></div>`).join("")}</div>`:'<p class="mut">Aucune année d’attribution renseignée.</p>';
+el.innerHTML=`<div class="card"><h2>Répartition par province</h2><div>${leg}</div>${bars}<details class="dl"><summary>Afficher le tableau détaillé</summary><div class="tw"><table><thead><tr>${hd.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${tb}</tbody></table></div></details></div><div class="card"><h2>Attributions par année</h2>${yc}</div>`}
 function render(){kpis();const opt=(sel,key)=>{const cur=sel.value,vals=[...new Set(D.map(r=>r[key]).filter(Boolean))].sort();sel.innerHTML=sel.options[0].outerHTML+vals.map(v=>`<option>${esc(v)}</option>`).join("");sel.value=cur};
 opt($("#fp"),"province");opt($("#fs"),"statut_psg");const q=$("#q").value.toLowerCase(),p=$("#fp").value,s=$("#fs").value;
 const R=D.map((r,i)=>({...r,i})).filter(r=>(!q||String(r.nom).toLowerCase().includes(q))&&(!p||r.province===p)&&(!s||r.statut_psg===s)).sort((a,b)=>String(a[sk]??"").localeCompare(String(b[sk]??""),"fr",{numeric:true})*sd);
@@ -145,7 +160,11 @@ $("#fj").onchange=e=>{const inp=e.target;if(inp.files[0])importJSON(inp.files[0]
 $("#clr").onclick=()=>{D=[];save();$("#fm").textContent="Données locales supprimées.";render()};
 ["#q","#fp","#fs"].forEach(s=>$(s).oninput=render);
 document.querySelectorAll("th").forEach(th=>th.onclick=()=>{sd=sk===th.dataset.k?-sd:1;sk=th.dataset.k;render()});
-$("#exp").onclick=()=>{$("#expm").textContent=D.length?"Le téléchargement de fichiers sera activé dans une phase ultérieure.":"Aucune donnée à exporter."};
+$("#exp").onclick=()=>{if(!D.length){$("#expm").textContent="Aucune donnée à exporter.";return}
+const cols=["nom","province","territoire","superficie_ha","annee_attribution","statut_attribution","statut_psg","secteur","groupement","organisation_appui","etape_demande"],q=v=>String(v??"").replace(/[;\r\n]+/g,", ");/* ; et retours à la ligne remplacés : le lecteur CSV du site ne gère pas les guillemets */
+const csv="\ufeff"+cols.join(";")+"\n"+D.map(r=>cols.map(c=>q(r[c])).join(";")).join("\n"),a=document.createElement("a");
+a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="catalogue_cfcl.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+$("#expm").textContent=D.length+" ligne(s) exportée(s) : catalogue_cfcl.csv (séparateur « ; », UTF-8)."};
 addEventListener("hashchange",route);route();autoLoad();
 </script>
 </body>
