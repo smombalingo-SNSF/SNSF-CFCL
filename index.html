@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Système national de surveillance forestière des CFCL — RDC</title>
-<meta name="claude:search" content="Prototype d’application web de surveillance forestière nationale centrée sur les concessions forestières communautaires. Navigation entre accueil, tableau de bord, carte, catalogue, fiches, suivi temporel, comparaison et administration, avec import CSV local. Interface verte et sobre, de type plateforme de veille environnementale.">
+<meta name="claude:search" content="Application web de surveillance forestière nationale centrée sur les concessions forestières des communautés locales (RDC). Tableau de bord, carte, catalogue, fiches, suivi temporel, comparaison selon le PSG, analyses statistiques, rapports et administration. Interface verte et sobre, de type plateforme de veille environnementale.">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
@@ -37,6 +37,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,selec
 .empty{padding:28px;text-align:center;color:var(--mut)}.badge{font-size:12px;background:var(--acc);color:var(--pri);padding:2px 8px;border-radius:99px}
 .note{border-left:3px solid var(--warn);padding:8px 12px;background:var(--surf);font-size:14px;margin:12px 0}
 .view{display:none}.view.on{display:block}
+#rpt{display:none}.sel{display:flex;flex-wrap:wrap;gap:14px}.sel>div{flex:1;min-width:220px}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+@media print{body.pr-rpt::before,body.pr-rpt header,body.pr-rpt .view{display:none!important}body.pr-rpt #rpt{display:block}body.pr-rpt,body.pr-rpt #rpt *{background:#fff!important;color:#000!important}body.pr-rpt .card{border:1px solid #999;break-inside:avoid}body.pr-rpt .grid{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -45,17 +47,20 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,selec
 <section class="view" id="v-accueil">
  <h1>Système national de surveillance forestière des CFCL — RDC</h1>
  <p class="mut">Surveillance de la couverture forestière nationale et suivi-évaluation des Concessions forestières des communautés locales, depuis leur attribution.</p>
- <div class="note">Prototype de phase 2 : carte interactive intégrée (fonds de carte, import de couches GeoJSON). Aucune donnée réelle n’est encore chargée ; aucun résultat forestier n’est affiché.</div>
+ <div class="note" id="acc"></div>
  <div class="grid">
   <a class="card" href="#tableau" style="text-decoration:none;color:inherit"><h2>Tableau de bord</h2><span class="mut">Indicateurs nationaux</span></a>
   <a class="card" href="#carte" style="text-decoration:none;color:inherit"><h2>Carte interactive</h2><span class="mut">Forêts, pertes, CFCL</span></a>
   <a class="card" href="#catalogue" style="text-decoration:none;color:inherit"><h2>Catalogue des CFCL</h2><span class="mut">Recherche et fiches</span></a>
-  <a class="card" href="#comparaison" style="text-decoration:none;color:inherit"><h2>Analyses forestières</h2><span class="mut">Comparaison selon le PSG</span></a>
+  <a class="card" href="#suivi" style="text-decoration:none;color:inherit"><h2>Suivi historique</h2><span class="mut">Pertes annuelles 2001–2025</span></a>
+  <a class="card" href="#comparaison" style="text-decoration:none;color:inherit"><h2>Comparaison PSG</h2><span class="mut">Taux avant / après attribution</span></a>
+  <a class="card" href="#analyses" style="text-decoration:none;color:inherit"><h2>Analyses statistiques</h2><span class="mut">Tests non paramétriques</span></a>
+  <a class="card" href="#rapports" style="text-decoration:none;color:inherit"><h2>Rapports</h2><span class="mut">Exports et synthèse imprimable</span></a>
  </div>
 </section>
 <section class="view" id="v-tableau"><h1>Tableau de bord national</h1><p class="mut">Valeurs calculées à partir des données chargées uniquement.</p><p class="mut" id="dsrc" style="font-size:13px"></p><div class="grid" id="kpis"></div><div class="g2" id="dash"></div><p class="mut" style="font-size:12px;margin-top:14px">Superficie : champ « area » de GeoCFCL (hectares, unité supposée). Les catégories sont déduites du statut d’attribution et de l’approbation du PSG. Ce tableau est descriptif et n’établit aucun effet causal du PSG.</p></section>
 <section class="view" id="v-carte"><h1>Carte interactive nationale</h1>
- <div class="split"><div class="card"><h2>Couches</h2><div id="layers"></div><p class="mut" style="font-size:13px">Limites : fichiers fournis (territoires : source UNDP, 2010). Imports GeoJSON en WGS 84 (EPSG:4326), conservés uniquement dans votre navigateur.</p><div id="mapnote"></div></div>
+ <div class="split"><div class="card"><h2>Couches</h2><label for="cm">Coloration des CFCL</label><select id="cm"><option value="cat">Catégorie (statut et PSG)</option><option value="tx" disabled>Taux annuel de perte forestière</option><option value="pc" disabled>Pertes cumulées (% de la forêt 2000)</option></select><div id="layers" style="margin-top:10px"></div><p class="mut" style="font-size:13px">Limites : fichiers fournis (territoires : source UNDP, 2010). Imports GeoJSON en WGS 84 (EPSG:4326), conservés uniquement dans votre navigateur. Les rasters de couverture, de pertes et de gains (Hansen GFC) ne sont pas affichés : les résultats sont agrégés par CFCL (modes de coloration ci-dessus, fenêtre d’information de chaque polygone).</p><div id="mapnote"></div></div>
  <div class="map" id="map" role="region" aria-label="Carte interactive de la RDC"></div></div>
 </section>
 <section class="view" id="v-catalogue"><h1>Catalogue des CFCL</h1>
@@ -65,14 +70,20 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,selec
 <section class="view" id="v-fiche"><h1>Fiche CFCL</h1><div id="fiche"></div></section>
 <section class="view" id="v-suivi"><h1>Suivi historique forestier</h1><p class="mut">Pertes annuelles de couvert forestier (Hansen GFC, via Google Earth Engine) sur le périmètre des CFCL à polygone.</p><div class="card"><label for="sv-g">Groupe de CFCL</label><select id="sv-g"></select><div id="sv" style="margin-top:12px"></div></div><p class="mut" style="font-size:12px;margin-top:14px">Une « perte » est une perturbation avec remplacement du peuplement (feux, exploitation, agriculture, plantations) ; ce n’est pas synonyme de déforestation. Les polygones de GeoCFCL peuvent contenir des défauts de numérisation ; les CFCL réduites à un point sont exclues.</p></section>
 <section class="view" id="v-comparaison"><h1>Comparaison selon le statut du PSG</h1><div class="note">Une comparaison descriptive n’établit pas un effet causal du PSG.</div><div id="cmp"></div></section>
-<section class="view" id="v-analyses"><h1>Analyses statistiques</h1><div class="card empty">Données non disponibles (phase 7).</div></section>
+<section class="view" id="v-analyses"><h1>Analyses statistiques</h1><div class="note">Analyses descriptives et tests non paramétriques sur les CFCL attribuées à polygone. Elles n’établissent aucun effet causal du PSG.</div>
+ <div class="card"><div class="sel"><div><label for="an-min">Années minimales après attribution</label><select id="an-min"><option value="1">1 an</option><option value="3" selected>3 ans</option><option value="5">5 ans</option></select></div><div><label for="an-ec">Géométries à surface divergente (&gt; 10 %)</label><select id="an-ec"><option value="0">Inclure</option><option value="1">Exclure</option></select></div></div></div>
+ <div id="an" style="margin-top:14px"></div></section>
 <section class="view" id="v-rapports"><h1>Rapports et exportations</h1><div class="card"><button class="btn" id="exp">Exporter le catalogue (CSV)</button> <span class="mut" id="expm"></span></div>
+ <div class="card" style="margin-top:14px"><h2>Résultats forestiers par CFCL</h2><p class="mut">Une ligne par CFCL à polygone : forêt 2000, pertes annuelles, taux avant et après attribution, gain, écart de surface. Séparateur « ; », décimale « , », UTF-8.</p><button class="btn" id="exp2">Exporter les résultats (CSV)</button> <span class="mut" id="expm2"></span></div>
+ <div class="card" style="margin-top:14px"><h2>Rapport de synthèse</h2><p class="mut">Indicateurs, comparaison selon le PSG et analyses statistiques, mis en page pour l’impression ou l’enregistrement en PDF (boîte de dialogue d’impression du navigateur).</p><button class="btn" id="rap">Imprimer / enregistrer en PDF</button></div>
  <div class="card" style="margin-top:14px"><h2>Données pour Google Earth Engine</h2><p class="mut">Une ligne par CFCL ayant un polygone dans GeoCFCL (géométries complètes, WGS 84, EPSG:4326), avec identifiant, statuts, année d’attribution et statut du PSG. À importer comme table dans Earth Engine (Assets > New > Table upload > CSV).</p><a class="btn sec" href="data/cfcl_gee.csv" download>Télécharger cfcl_gee.csv</a></div></section>
 <section class="view" id="v-admin"><h1>Administration</h1>
  <div class="card"><h2>Importer des CFCL (CSV)</h2><p class="mut">Colonnes reconnues : nom, province, territoire, superficie_ha, annee_attribution, statut_attribution, statut_psg. Les données restent dans votre navigateur.</p>
  <input type="file" id="f" accept=".csv"> <p id="fm" class="mut"></p><button class="btn sec" id="clr">Vider les données locales</button></div>
  <div class="card" style="margin-top:14px"><h2>Importer depuis GeoCFCL (API)</h2><p class="mut">Source : rdc.geocfcl.org/api/applications. Le catalogue est conservé dans votre navigateur ; les polygones alimentent la couche CFCL de la carte pour la session en cours.</p><button class="btn" id="api">Charger depuis l’API</button> <label class="btn sec" style="display:inline-block">Importer le fichier JSON<input class="vh" type="file" id="fj" accept=".json"></label></div>
+<div class="card" style="margin-top:14px"><h2>État des données</h2><div id="stat" class="mut"></div></div>
 </section>
+<div id="rpt"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
@@ -80,7 +91,7 @@ const V={accueil:"Accueil",tableau:"Tableau de bord",carte:"Carte",catalogue:"Ca
 const $=s=>document.querySelector(s);let D=[],sk="nom",sd=1;
 try{D=JSON.parse(localStorage.getItem("cfcl")||"[]")}catch(e){D=[]}
 $("#nav").innerHTML=Object.entries(V).map(([k,v])=>`<a href="#${k}" data-v="${k}">${v}</a>`).join("");
-const GL=[["cfcl","CFCL","#1f5e3b"],["prov","Provinces","#9a5b00","data/RDC_provinces.geojson",1],["terr","Territoires et communes","#7b6b3a","data/Unites_administratives.geojson",0],["couv","Couverture forestière"],["perte","Pertes forestières"],["gain","Gains forestiers"],["alerte","Alertes"]];
+const GL=[["cfcl","CFCL","#1f5e3b"],["prov","Provinces","#9a5b00","data/RDC_provinces.geojson",1],["terr","Territoires et communes","#7b6b3a","data/Unites_administratives.geojson",0]];
 $("#layers").innerHTML=GL.map(([id,nom,col])=>col?`<div class="ly"><label class="chk"><input type="checkbox" id="c-${id}" disabled> ${nom}</label><span class="badge" id="b-${id}">non chargée</span><br><label class="btn sec sm">Importer un GeoJSON<input class="vh" type="file" accept=".geojson,.json" data-l="${id}"></label></div>`:`<div class="ly"><label class="chk"><input type="checkbox" disabled> ${nom}</label><span class="badge">GEE · phase 5</span></div>`).join("");
 let M=null,LG=null,UPD=null;const G={};
 const CAT={"Attribuée, PSG approuvé":{col:"#1f5e3b"},"Attribuée, sans PSG approuvé":{col:"#d97706"},"En cours (IFC)":{col:"#2563eb",dash:"6 4"},"Autre statut":{col:"#6b7280",dash:"2 4"}};
@@ -100,7 +111,7 @@ GL.forEach(l=>{if(l[3]&&l[4])loadGJ(l[0],ft(l[3]),true,false)});feedCfcl()}
 const sw=(c,d)=>`<span class="sw" style="border:2px ${d?"dashed":"solid"} ${c};background:${c}44"></span>`,ln=(c,w)=>`<span class="ln" style="border-top:${w}px solid ${c}"></span>`;
 function legend(){if(!LG)return;const dt=LG.querySelector("details"),open=dt?dt.open:true,CN={},vis=id=>G[id]&&M.hasLayer(G[id]);let h="";
 if(GEO)GEO.features.forEach(f=>{const k=f.properties["Catégorie"];CN[k]=(CN[k]||0)+1});
-if(vis("cfcl"))h+="<h4>Concessions forestières (CFCL)</h4>"+(GEO?Object.entries(CAT).filter(([k])=>CN[k]).map(([k,v])=>`<div class="r">${sw(v.col,v.dash)}<span>${k}</span><b>${CN[k]}</b></div>`).join(""):`<div class="r">${sw(GL[0][2])}<span>CFCL importées</span></div>`);
+if(vis("cfcl")&&CM!=="cat"&&HF)h+=legMetric();else if(vis("cfcl"))h+="<h4>Concessions forestières (CFCL)</h4>"+(GEO?Object.entries(CAT).filter(([k])=>CN[k]).map(([k,v])=>`<div class="r">${sw(v.col,v.dash)}<span>${k}</span><b>${CN[k]}</b></div>`).join(""):`<div class="r">${sw(GL[0][2])}<span>CFCL importées</span></div>`);
 if(vis("prov")||vis("terr"))h+="<h4>Limites administratives</h4>"+(vis("prov")?`<div class="r">${ln(GL[1][2],2)}<span>Provinces</span></div>`:"")+(vis("terr")?`<div class="r">${ln(GL[2][2],1)}<span>Territoires et communes</span></div>`:"");
 const nt=[];if(GEO&&vis("cfcl"))nt.push(GEO.features.length+" polygone(s) pour "+D.length+" entrées : seules les CFCL géoréférencées sont cartographiées.");if(GEO&&UPD)nt.push("Source : GeoCFCL, données au "+new Date(UPD).toLocaleDateString("fr-FR")+".");
 LG.style.display=h?"":"none";LG.innerHTML=h?`<details${open?" open":""}><summary>Légende</summary>${h}${nt.length?`<div class="nt">${nt.join("<br>")}</div>`:""}</details>`:""}
@@ -109,7 +120,7 @@ b.textContent="chargement…";src.then(t=>{const g=JSON.parse(t);
 if(!g||!/^(FeatureCollection|Feature|GeometryCollection|Polygon|MultiPolygon|Point|MultiPoint|LineString|MultiLineString)$/.test(g.type))throw Error("type");
 if(g.crs&&!/4326|CRS84/.test(JSON.stringify(g.crs))){b.textContent="CRS non pris en charge : reprojeter en EPSG:4326";return}
 if(G[id])M.removeLayer(G[id]);
-G[id]=L.geoJSON(g,{style:id==="cfcl"?(f=>{const c=CAT[(f.properties||{})["Catégorie"]];return c?{smoothFactor:2,color:c.col,weight:2,fillOpacity:.3,dashArray:c.dash||null}:{smoothFactor:2,color:col,weight:2,fillOpacity:.25}}):{smoothFactor:2,color:col,weight:id==="terr"?1:2,fillOpacity:0},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:col,fillOpacity:.6}),onEachFeature:(f,l)=>{const p=f.properties||{};l.bindPopup(Object.entries(p).filter(([k])=>!LF[id]||LF[id].includes(k)).slice(0,12).map(([k,v])=>`<b>${esc(k)}</b> : ${esc(typeof v==="object"?JSON.stringify(v):v)}`).join("<br>")||"Aucun attribut")}});
+G[id]=L.geoJSON(g,{style:id==="cfcl"?cfStyle:{smoothFactor:2,color:col,weight:id==="terr"?1:2,fillOpacity:0},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:col,fillOpacity:.6}),onEachFeature:(f,l)=>{const p=f.properties||{};l.bindPopup(Object.entries(p).filter(([k])=>!LF[id]||LF[id].includes(k)).slice(0,12).map(([k,v])=>`<b>${esc(k)}</b> : ${esc(typeof v==="object"?JSON.stringify(v):v)}`).join("<br>")+(id==="cfcl"?popF(p.id):"")||"Aucun attribut")}});
 c.disabled=false;c.checked=show;if(show)G[id].addTo(M);b.textContent=(g.features?g.features.length:1)+" entité(s)";
 if(fit){const bb=G[id].getBounds();if(bb.isValid())M.fitBounds(bb)}
 if(G.cfcl&&M.hasLayer(G.cfcl))G.cfcl.bringToFront();legend()}).catch(()=>{c.checked=false;b.textContent="données introuvables ou invalides : importer un GeoJSON"})}
@@ -125,7 +136,7 @@ const catOf=r=>isEnc(r)?"En cours (IFC)":isAtt(r)?(isPsg(r)?"Attribuée, PSG app
 function kpis(){const S=sums(),sf=S?" · "+S.n+" CFCL à polygone":"",na='<span class="na">Données non disponibles</span>',n=D.length,c=f=>n?D.filter(f).length:null,ha=f=>n?fr(D.filter(f).reduce((a,r)=>a+(+r.superficie_ha||0),0)):null;
 $("#dsrc").textContent=(GEO?"Source : GeoCFCL"+(UPD?", données au "+new Date(UPD).toLocaleDateString("fr-FR"):""):(n?"Source : données importées localement.":"Aucune donnée chargée : voir la vue Administration."))+(S?" · Forêt : "+S.n+" CFCL à polygone (Hansen GFC v1.13, Google Earth Engine).":"");
 const L=[["Nombre total de CFCL/IFC",n||null],["CFCL attribuées",c(isAtt)],["Initiatives en cours",c(isEnc)],["Attribuées avec PSG approuvé",c(r=>isAtt(r)&&isPsg(r))],["Attribuées sans PSG approuvé",c(r=>isAtt(r)&&!isPsg(r))],["Statut PSG non renseigné",c(r=>!r.statut_psg)],["Superficie attribuée (ha)",ha(isAtt)],["Superficie des initiatives en cours (ha)",ha(isEnc)],["Couverture forestière initiale (ha, 2000)"+sf,S?fr(S.f0):null],["Couverture forestière actuelle (ha, estimée)"+sf,S?fr(S.f0-S.tot):null],["Pertes forestières 2001–"+(S?S.ymax:"")+" (ha)"+sf,S?fr(S.tot):null],["Gains forestiers 2000–2012 (ha)"+sf,S?fr(S.gain):null]];
-$("#kpis").innerHTML=L.map(([t,v])=>`<div class="card kpi"><span class="mut">${t}</span>${v==null?na:`<b>${v}</b>`}</div>`).join("");dash();suivi();cmp()}
+$("#kpis").innerHTML=L.map(([t,v])=>`<div class="card kpi"><span class="mut">${t}</span>${v==null?na:`<b>${v}</b>`}</div>`).join("");dash();suivi();cmp();analyses();acc();cmSync();stat()}
 function dash(){const el=$("#dash");if(!D.length){el.innerHTML='<div class="card empty" style="grid-column:1/-1">Aucun graphique : aucune donnée chargée.</div>';return}
 const keys=Object.keys(CAT),P={};D.forEach(r=>{const p=r.province||"Non renseignée",k=catOf(r),o=P[p]||(P[p]={t:0,ha:0});o[k]=(o[k]||0)+1;o.t++;o.ha+=+r.superficie_ha||0});
 const rows=Object.entries(P).sort((x,y)=>y[1].t-x[1].t),mx=Math.max(...rows.map(r=>r[1].t));
@@ -140,6 +151,62 @@ opt($("#fp"),"province");opt($("#fs"),"statut_psg");const q=$("#q").value.toLowe
 const R=D.map((r,i)=>({...r,i})).filter(r=>(!q||String(r.nom).toLowerCase().includes(q))&&(!p||r.province===p)&&(!s||r.statut_psg===s)).sort((a,b)=>String(a[sk]??"").localeCompare(String(b[sk]??""),"fr",{numeric:true})*sd);
 $("#tb").innerHTML=R.map(r=>`<tr onclick="location.hash='fiche-${r.i}'">${["nom","province","territoire","superficie_ha","annee_attribution","statut_attribution","statut_psg"].map(k=>`<td>${esc(r[k])||"—"}</td>`).join("")}</tr>`).join("");
 $("#tbe").textContent=D.length?(R.length?"":"Aucun résultat pour ces filtres."):"Aucune CFCL chargée. Importez un fichier dans l’espace Administration."}
+/* ---- Statistiques non paramétriques (approximation normale ; vérifiées contre scipy) ---- */
+const ST=(()=>{
+const erf=x=>{const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x);return s*(1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x))};
+const p2=z=>Math.min(1,1-erf(Math.abs(z)/Math.SQRT2));/* p bilatérale, loi normale */
+function rk(v){const o=v.map((x,i)=>[x,i]).sort((a,b)=>a[0]-b[0]),r=new Array(v.length);let tie=0,i=0;while(i<o.length){let j=i;while(j+1<o.length&&o[j+1][0]===o[i][0])j++;const m=(i+j)/2+1,t=j-i+1;for(let k=i;k<=j;k++)r[o[k][1]]=m;tie+=t*t*t-t;i=j+1}return{r,tie}}
+const q=(v,p)=>{if(!v.length)return null;const s=[...v].sort((a,b)=>a-b),h=(s.length-1)*p,l=Math.floor(h);return s[l]+(h-l)*(s[Math.min(l+1,s.length-1)]-s[l])};
+function mw(a,b){const n1=a.length,n2=b.length;if(n1<2||n2<2)return null;const N=n1+n2,{r,tie}=rk(a.concat(b));let R1=0;for(let i=0;i<n1;i++)R1+=r[i];const U1=R1-n1*(n1+1)/2,mu=n1*n2/2,s2=n1*n2/12*((N+1)-tie/(N*(N-1)));if(s2<=0)return null;const U=Math.max(U1,n1*n2-U1),z=(U-mu-.5)/Math.sqrt(s2);return{n1,n2,U:U1,z,p:p2(z),r:2*U1/(n1*n2)-1}}
+function wx(a,b){const d=a.map((x,i)=>x-b[i]).filter(x=>x!==0),n=d.length;if(n<6)return null;const{r,tie}=rk(d.map(Math.abs));let Wp=0,Wm=0;d.forEach((x,i)=>{x>0?Wp+=r[i]:Wm+=r[i]});const mu=n*(n+1)/4,s2=n*(n+1)*(2*n+1)/24-tie/48,W=Math.min(Wp,Wm),z=(Math.abs(W-mu)-.5)/Math.sqrt(s2);return{n,W,z,p:p2(z),r:(Wp-Wm)/(Wp+Wm)}}
+return{mw,wx,q}})();
+/* ---- Carte : coloration selon les résultats forestiers ---- */
+let CM="cat",ROWS=null;
+const RAMP=["#ffffb2","#fecc5c","#fd8d3c","#f03b20","#bd0026"],CUT={tx:[.25,.5,1,2],pc:[2,5,10,20]},NOD="#9ca3af",nf=x=>String(x).replace(".",",");
+function rowOf(id){if(!ROWS||ROWS.n!==D.length)ROWS={n:D.length,m:new Map(D.map(r=>[String(r.id),r]))};return ROWS.m.get(String(id))}
+function metric(id){const r=rowOf(id),s=r&&fstat(r);if(!s||!s.f0)return null;return CM==="tx"?s.tot/(s.f0*(s.ymax-2000))*100:s.tot/s.f0*100}
+const clsOf=(v,c)=>{let i=0;while(i<c.length&&v>=c[i])i++;return i};
+function cfStyle(f){const p=f.properties||{};if(CM==="cat"||!HF){const c=CAT[p["Catégorie"]];return c?{smoothFactor:2,color:c.col,weight:2,fillOpacity:.3,dashArray:c.dash||null}:{smoothFactor:2,color:"#1f5e3b",weight:2,fillOpacity:.25}}
+const v=metric(p.id);return{smoothFactor:2,color:"#444",weight:1,fillOpacity:.75,fillColor:v==null?NOD:RAMP[clsOf(v,CUT[CM])],dashArray:null}}
+function legMetric(){const cut=CUT[CM],n=new Array(cut.length+2).fill(0);if(GEO)GEO.features.forEach(f=>{const v=metric(f.properties.id);n[v==null?cut.length+1:clsOf(v,cut)]++});
+const lab=i=>i===0?"< "+nf(cut[0]):i===cut.length?"≥ "+nf(cut[cut.length-1]):nf(cut[i-1])+" – "+nf(cut[i]);
+return `<h4>${CM==="tx"?"Taux annuel de perte (%/an)":"Pertes cumulées (% de la forêt 2000)"}</h4>`+RAMP.map((c,i)=>`<div class="r">${sw(c)}<span>${lab(i)}</span><b>${n[i]}</b></div>`).join("")+`<div class="r">${sw(NOD)}<span>Sans résultat</span><b>${n[cut.length+1]}</b></div>`}
+function popF(id){const r=rowOf(id),s=r&&fstat(r);if(!s)return "";const n=s.ymax-2000;return `<hr style="border:0;border-top:1px solid #ccc"><b>Forêt 2000</b> : ${fr(s.f0)} ha<br><b>Pertes 2001–${s.ymax}</b> : ${fr(s.tot)} ha (${s.f0?nf((s.tot/s.f0*100).toFixed(1)):"—"} %)<br><b>Taux annuel</b> : ${s.f0?nf((s.tot/s.f0/n*100).toFixed(2)):"—"} %/an<br><a href="#fiche-${D.indexOf(r)}">Ouvrir la fiche</a>`}
+function cmSync(){const sel=$("#cm");[...sel.options].forEach(o=>{if(o.value!=="cat")o.disabled=!HF});if(!HF&&CM!=="cat"){CM="cat";sel.value="cat"}if(G.cfcl){G.cfcl.setStyle(cfStyle);legend()}}
+$("#cm").onchange=e=>{CM=e.target.value;if(G.cfcl)G.cfcl.setStyle(cfStyle);legend()};
+/* ---- Accueil et état des données ---- */
+function acc(){const S=sums(),el=$("#acc");el.textContent=D.length?`Données chargées : ${D.length} CFCL/IFC${UPD?" (GeoCFCL, au "+new Date(UPD).toLocaleDateString("fr-FR")+")":""}. `+(S?`Résultats forestiers (Hansen GFC v1.13, seuil de couvert 30 %) : ${S.n} CFCL à polygone, pertes 2001–${S.ymax}.`:"Résultats forestiers non chargés."):"Aucune donnée chargée : voir la vue Administration."}
+function stat(){const S=sums(),g=GEO?GEO.features.length:0,ids=new Set(GEO?GEO.features.map(f=>String(f.properties.id)):[]);
+$("#stat").innerHTML=`<p>Catalogue : <b>${D.length}</b> CFCL/IFC${UPD?", instantané GeoCFCL du "+new Date(UPD).toLocaleDateString("fr-FR"):""}.</p><p>Polygones : <b>${g}</b> entité(s) pour <b>${ids.size}</b> CFCL.</p><p>Résultats forestiers (data/cfcl_hansen.csv) : ${HF?`<b>${Object.keys(HF).length}</b> ligne(s) ; ${S?S.n+" jointe(s) au catalogue, pertes 2001–"+S.ymax+".":"aucune jointe au catalogue (vérifier la colonne id)."}`:"non chargés."}</p>`}
+/* ---- Analyses statistiques ---- */
+function analyses(){const el=$("#an");if(!HF||!D.length){el.innerHTML='<div class="card empty">Données forestières non disponibles : le fichier data/cfcl_hansen.csv n’est pas chargé.</div>';return}
+const exc=$("#an-ec").value==="1",mn=+$("#an-min").value,A={P:[],S:[]};let nAtt=0,nPol=0;
+D.forEach(r=>{if(!isAtt(r))return;nAtt++;const s=fstat(r);if(!s||!s.f0)return;nPol++;if(s.nAp<mn||s.nAv<1)return;const e=ec(s);if(exc&&e!==null&&Math.abs(e)>10)return;
+const ra=s.ap/(s.f0*s.nAp)*100,rv=s.av/(s.f0*s.nAv)*100;A[isPsg(r)?"P":"S"].push({ra,rv,d:ra-rv})});
+const pc=x=>x==null?"—":nf(x.toFixed(2)),pv=p=>p<.001?"< 0,001":nf(p.toFixed(3)),ef=x=>nf(x.toFixed(2)),col=(g,k)=>g.map(o=>o[k]);
+const desc=(g,k)=>{const v=col(g,k);return v.length?`${pc(ST.q(v,.5))} [${pc(ST.q(v,.25))} – ${pc(ST.q(v,.75))}]`:"—"};
+const GN={P:"Attribuées, PSG approuvé",S:"Attribuées, sans PSG approuvé"};
+const T1=["P","S"].map(g=>`<tr><td>${GN[g]}</td><td class="num">${A[g].length}</td><td class="num">${desc(A[g],"rv")}</td><td class="num">${desc(A[g],"ra")}</td><td class="num">${desc(A[g],"d")}</td></tr>`).join("");
+const tests=[],M=(lab,k)=>{const t=ST.mw(col(A.P,k),col(A.S,k));tests.push([ "Mann-Whitney (PSG vs sans PSG)",lab,t?A.P.length+" / "+A.S.length:"—",t?"U = "+fr(t.U):"n insuffisant",t?pv(t.p):"—",t?ef(t.r):"—"])};
+M("Taux avant attribution (situation de départ)","rv");M("Taux après attribution","ra");M("Variation (après − avant)","d");
+["P","S"].forEach(g=>{const t=ST.wx(col(A[g],"ra"),col(A[g],"rv"));tests.push(["Wilcoxon (après vs avant)",GN[g],t?String(t.n):"—",t?"W = "+fr(t.W):"n insuffisant",t?pv(t.p):"—",t?ef(t.r):"—"])});
+const T2=tests.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="num">${r[4]}</td><td class="num">${r[5]}</td></tr>`).join("");
+el.innerHTML=`<div class="card tw"><h2>Statistiques descriptives (%/an)</h2><p class="mut" style="font-size:13px">Médiane [1er – 3e quartile] du taux annuel de perte par CFCL (perte ÷ forêt 2000 ÷ nombre d’années). Échantillon : ${A.P.length+A.S.length} CFCL retenues sur ${nPol} attribuées à polygone (${nAtt} attribuées au total).</p><table><thead><tr><th>Groupe</th><th class="num">CFCL</th><th class="num">Avant attribution</th><th class="num">Après attribution</th><th class="num">Variation</th></tr></thead><tbody>${T1}</tbody></table></div>
+<div class="card tw" style="margin-top:14px"><h2>Tests statistiques</h2><table><thead><tr><th>Test</th><th>Variable ou groupe</th><th class="num">n</th><th class="num">Statistique</th><th class="num">p</th><th class="num">Taille d’effet r</th></tr></thead><tbody>${T2}</tbody></table></div>
+<p class="mut" style="font-size:12px;margin-top:14px">Unité d’analyse : la CFCL. Tests bilatéraux par approximation normale avec correction de continuité et des ex æquo (aucune hypothèse de normalité). Taille d’effet : corrélation bisériale par rangs (Mann-Whitney : positive si le groupe PSG est plus élevé ; Wilcoxon : positive si le taux après attribution est plus élevé). Cinq tests sont réalisés sans correction ; le seuil de Bonferroni est 0,01. Limites : les CFCL ne sont pas indépendantes (autocorrélation spatiale, regroupement par territoire) ce qui tend à sous-estimer les p ; les groupes ne sont pas appariés et diffèrent par la région, la taille et la date d’attribution ; les comparaisons avant/après sont confondues avec le temps calendaire (la détection de la perte par Hansen GFC v1.13 n’est pas strictement homogène entre années) ; la comparaison des variations entre groupes suppose des tendances parallèles, non vérifiées. Les résultats sont descriptifs et ne mesurent pas l’effet du PSG.</p>`}
+$("#an-min").onchange=$("#an-ec").onchange=analyses;
+/* ---- Exports et rapport ---- */
+const dlCSV=(name,csv)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$("#exp2").onclick=()=>{const m=$("#expm2");if(!HF||!D.length){m.textContent="Données forestières non disponibles.";return}
+const q=v=>String(v??"").replace(/[;\r\n]+/g,", "),n=v=>v==null||!isFinite(v)?"":String(Math.round(v*100)/100).replace(".",","),R=[];let yrs=[];
+D.forEach(r=>{const s=fstat(r);if(s){R.push([r,s]);if(!yrs.length)yrs=Object.keys(s.P).sort()}});
+if(!R.length){m.textContent="Aucune CFCL du catalogue n’est jointe aux résultats forestiers.";return}
+const H=["id","nom","province","territoire","categorie","annee_attribution","superficie_declaree_ha","surface_polygone_ha","ecart_surface_pct","foret_2000_ha","pertes_cumulees_ha","pertes_pct_foret_2000","taux_annuel_pct","pertes_avant_ha","pertes_apres_ha","taux_avant_pct","taux_apres_pct","gain_2000_2012_ha",...yrs.map(y=>"perte_ha_"+y)];
+const L=R.map(([r,s])=>{const ny=s.ymax-2000;return [r.id,q(r.nom),q(r.province),q(r.territoire),catOf(r),r.annee_attribution,n(s.dc),n(s.sp),n(ec(s)),n(s.f0),n(s.tot),s.f0?n(s.tot/s.f0*100):"",s.f0?n(s.tot/(s.f0*ny)*100):"",s.y0!==null?n(s.av):"",s.y0!==null?n(s.ap):"",s.y0!==null&&s.nAv>0&&s.f0?n(s.av/(s.f0*s.nAv)*100):"",s.y0!==null&&s.nAp>0&&s.f0?n(s.ap/(s.f0*s.nAp)*100):"",n(s.gain),...yrs.map(y=>n(s.P[y]))].join(";")});
+dlCSV("resultats_forestiers_cfcl.csv",H.join(";")+"\n"+L.join("\n"));m.textContent=R.length+" CFCL exportées : resultats_forestiers_cfcl.csv (séparateur « ; », décimale « , », UTF-8)."};
+$("#rap").onclick=()=>{if(!D.length)return;const S=sums(),d=new Date().toLocaleDateString("fr-FR");
+$("#rpt").innerHTML=`<h1>Système national de surveillance forestière des CFCL — RDC</h1><p>Rapport de synthèse généré le ${d}${UPD?" · données GeoCFCL au "+new Date(UPD).toLocaleDateString("fr-FR"):""}${S?" · Hansen GFC v1.13, seuil de couvert 30 %, pertes 2001–"+S.ymax:""}.</p><h2>Indicateurs nationaux</h2><div class="grid">${$("#kpis").innerHTML}</div><h2 style="margin-top:18px">Comparaison selon le statut du PSG</h2>${$("#cmp").innerHTML}<h2 style="margin-top:18px">Analyses statistiques</h2>${$("#an").innerHTML}`;
+document.body.classList.add("pr-rpt");const done=()=>{document.body.classList.remove("pr-rpt");$("#rpt").innerHTML="";removeEventListener("afterprint",done)};addEventListener("afterprint",done);setTimeout(()=>print(),60)};
 /* ---- Résultats forestiers (export Earth Engine : data/cfcl_hansen.csv, jointure sur id) ---- */
 let HF=null,FM=null;
 function parseCSV(t){const R=[];let f="",row=[],q=false;t=t.replace(/^\uFEFF/,"");for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"){row.push(f);R.push(row);row=[];f=""}else if(c!=="\r")f+=c}if(f!==""||row.length){row.push(f);R.push(row)}
