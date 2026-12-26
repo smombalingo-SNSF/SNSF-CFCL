@@ -277,7 +277,7 @@ GL.forEach(l=>{if(l[3])$("#c-"+l[0]).disabled=false});/* cases des couches data/
 const LF={prov:["nom_prov"],terr:["NOM","TYPE","CODE_INS"]},ft=u=>fetch(u).then(r=>{if(!r.ok)throw Error(r.status);return r.text()});
 function initMap(){if(M){M.invalidateSize();return}
 if(!window.L){$("#map").innerHTML='<div class="empty">Bibliothèque cartographique indisponible : vérifiez la connexion.</div>';return}
-M=L.map("map",{center:[-3.6,23.7],zoom:innerWidth<700?5:6,minZoom:3,worldCopyJump:true,zoomControl:false,zoomSnap:.5});vueNat();L.control.zoom({position:"topright",zoomInTitle:"Zoom avant",zoomOutTitle:"Zoom arrière"}).addTo(M);/* affichage en Web Mercator (EPSG:3857) ; centre RDC en WGS 84 */
+M=L.map("map",{center:[-3.6,23.7],zoom:innerWidth<700?5:6,minZoom:3,worldCopyJump:true,zoomControl:false,zoomSnap:.5});vueNat(false);L.control.zoom({position:"topright",zoomInTitle:"Zoom avant",zoomOutTitle:"Zoom arrière"}).addTo(M);/* affichage en Web Mercator (EPSG:3857) ; centre RDC en WGS 84 */
 const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© contributeurs OpenStreetMap"});
 const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Imagerie © Esri, Maxar, Earthstar Geographics"});
 const local=location.protocol==="file:";/* sans adresse web (file://), pas de Referer : OpenStreetMap refuse les tuiles et fetch(data/) est bloqué */
@@ -382,7 +382,8 @@ function filtrer(zoom){feedCfcl();carteMaj();if(!zoom||!M)return;const p=$("#mp"
 if($("#mt").value||!PROV){const F=GEO?GEO.features.filter(carteVis):[];if(F.length)b=L.geoJSON({type:"FeatureCollection",features:F}).getBounds()}
 if(!b&&p&&PROV){const F=PROV.features.filter(f=>normN(f.properties.nom_prov)===normN(p));if(F.length)b=L.geoJSON(F[0]).getBounds()}
 b?M.fitBounds(b,{maxZoom:11,padding:[20,20]}):vueNat()}
-const vueNat=()=>M&&M.fitBounds([[-13.4,12.2],[5.4,31.3]]);
+/* sans animation à l’ouverture : une animation en cours annulerait le zoom sur une CFCL demandée par lien direct */
+const vueNat=anim=>M&&M.fitBounds([[-13.4,12.2],[5.4,31.3]],anim===false?{animate:false}:{});
 $("#mp").onchange=()=>{$("#mt").value="";filtrer(true)};$("#mt").onchange=()=>filtrer(true);
 $("#mcat").onchange=e=>{const k=e.target.dataset.cat;e.target.checked?HCAT.delete(k):HCAT.add(k);filtrer(false)};
 $("#vn").onclick=()=>{$("#mp").value="";$("#mt").value="";filtrer(false);vueNat()};
@@ -899,7 +900,7 @@ function controle(L){const v=new Set(),d=new Set();L.forEach(r=>{const k=String(
 /* CFCL dont les résultats sont identiques à ceux d'une autre : même polygone fourni deux fois par la source */
 let JUM=null;function jumelles(id){if(!HF)return[];if(!JUM||JUM.h!==HF||JUM.d!==D){const g=new Map();D.forEach(r=>{const s=fstat(r);if(!s||!s.f0)return;const k=[s.sp,s.f0,...Object.keys(s.P).sort().map(y=>s.P[y])].join("|");g.has(k)?g.get(k).push(r):g.set(k,[r])});JUM={h:HF,d:D,m:new Map()};g.forEach(L=>{if(L.length>1)L.forEach(r=>JUM.m.set(String(r.id),L.filter(x=>x!==r)))})}return JUM.m.get(String(id))||[]}
 const jumTxt=r=>jumelles(r.id).map(x=>x.nom+" (id "+x.id+")").join(", ");
-let CFG={};const SITE_VER="2026-12-26",SITE_NUM="2.2";
+let CFG={};const SITE_VER="2026-12-26",SITE_NUM="2.2.1";
 function instSync(){const k=[["organisme","Organisme responsable"],["responsable","Responsable de la publication"],["contact","Contact"],["licence","Licence des données et du site"]],g=x=>CFG&&typeof CFG[x]==="string"?CFG[x].trim():"";
 $("#m-inst").innerHTML=k.map(([x,l])=>`<tr><th scope="row" style="width:34%">${l}</th><td>${g(x)?esc(g(x)):"<i>à compléter</i>"}</td></tr>`).join("");
 $("#ft-inst").textContent=[g("organisme"),g("contact")].filter(Boolean).map(x=>" · "+x).join("");
