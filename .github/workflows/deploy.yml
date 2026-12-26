@@ -40,6 +40,12 @@ jobs:
         env:
           FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
         run: python scripts/update_feux.py
+      # 1 ter. Nombre d'alertes GLAD et RADD par CFCL (Global Forest Watch). Même règle pour la clé.
+      - name: Mettre à jour le nombre d'alertes (GFW)
+        continue-on-error: true
+        env:
+          GFW_API_KEY: ${{ secrets.GFW_API_KEY }}
+        run: python scripts/update_alertes.py
       # 2. Sauvegarde dans le dépôt, uniquement si le catalogue a changé.
       - name: Enregistrer l'instantané et le journal
         if: steps.catalogue.outputs.change == 'oui'
@@ -51,13 +57,13 @@ jobs:
           git commit -m "Catalogue GeoCFCL : instantané du $(date -u +%F)"
           git pull --rebase origin main
           git push origin HEAD:main
-      # 3. Table Earth Engine et feux : reprise de la version en ligne s'ils n'ont pas pu être recalculés.
+      # 3. Table Earth Engine, feux et alertes : reprise de la version en ligne s'ils n'ont pas pu être recalculés.
       - name: Assembler le site
         run: |
           mkdir -p _site/data
           cp index.html _site/
           cp -r data/. _site/data/
-          for f in cfcl_gee.csv feux.json; do
+          for f in cfcl_gee.csv feux.json alertes.json; do
             if [ ! -f "_site/data/$f" ]; then
               curl -fsSL -o "_site/data/$f" "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/data/$f" || rm -f "_site/data/$f"
             fi

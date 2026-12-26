@@ -58,7 +58,28 @@ La mise à jour de chaque nuit lit les feux des 30 derniers jours avec la clé e
 2. Pour changer la clé : **Settings**, **Secrets and variables**, **Actions**, puis le crayon à côté de `FIRMS_MAP_KEY`.
 3. Si la clé est refusée ou si FIRMS ne répond pas, le site garde les derniers feux publiés. Les dates affichées dans la légende indiquent leur âge.
 
-## 8. Règles de sécurité
+## 8. Nombre d'alertes (Global Forest Watch)
+
+La mise à jour de chaque nuit compte les alertes GLAD et RADD dans chaque CFCL avec la clé enregistrée dans le secret `GFW_API_KEY`.
+
+1. Pour obtenir une clé (valable un an) :
+   - Ouvrez https://data-api.globalforestwatch.org/docs, puis `POST /auth/sign-up`, **Try it out**. Remplissez `name` et `email`, cliquez sur **Execute**, puis suivez le message reçu pour choisir un mot de passe.
+   - Sous Windows, ouvrez PowerShell et collez les lignes ci-dessous. Une fenêtre demande l'adresse électronique et le mot de passe du compte. La réponse donne la clé (`api_key`) et sa date d'expiration (`expires_on`).
+
+```powershell
+$A = "https://data-api.globalforestwatch.org"
+$c = Get-Credential
+$t = (Invoke-RestMethod -Method Post "$A/auth/token" -Body @{username=$c.UserName; password=$c.GetNetworkCredential().Password}).data.access_token
+$k = @{alias="snsf-cfcl"; organization="SNSF-CFCL"; email=$c.UserName; domains=@("smombalingo-snsf.github.io")} | ConvertTo-Json
+(Invoke-RestMethod -Method Post "$A/auth/apikey" -Headers @{Authorization="Bearer $t"} -ContentType "application/json" -Body $k).data
+```
+
+2. Pour enregistrer ou changer la clé : **Settings**, **Secrets and variables**, **Actions**, puis **New repository secret** (nom : `GFW_API_KEY`) ou le crayon à côté du nom.
+3. La clé a une date d'expiration, `expires_on` : notez-la et créez une nouvelle clé avant.
+4. Pour vérifier : https://github.com/smombalingo-snsf/SNSF-CFCL/actions, dernière exécution, **deploy**, étape **Mettre à jour le nombre d'alertes (GFW)**. La dernière ligne donne le nombre de CFCL dénombrées.
+5. Si la clé est refusée ou si le service ne répond pas, le site garde les derniers nombres publiés. La date affichée dans la page Surveillance indique leur âge.
+
+## 9. Règles de sécurité
 
 - N'écrivez jamais de mot de passe ni de clé d'accès dans un fichier du dépôt : il est public.
 - N'ajoutez que des données dont la publication est autorisée par les communautés et par la source.
