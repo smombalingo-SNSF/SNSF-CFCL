@@ -16,6 +16,8 @@ Le site présente, pour chaque CFCL dotée d'un polygone dans GeoCFCL, la forêt
 | `data/cfcl_hansen.csv`, `_seuil10`, `_seuil50` | Résultats forestiers Hansen GFC v1.13 (seuils de couvert 30, 10 et 50 %) |
 | `data/config.json` | Lien Earth Engine et informations institutionnelles |
 | `scripts/update_cfcl.py` | Mise à jour du catalogue depuis l'API GeoCFCL |
+| `gee/cfcl_couverture_forestiere.js` | Calcul Earth Engine des trois fichiers de résultats |
+| `gee/application_carte.js` | Carte Earth Engine liée au site |
 | `.github/workflows/deploy.yml` | Mise à jour chaque nuit et publication |
 | `PROCEDURES.md` | Mise en ligne, sauvegarde, retour à une version précédente |
 
@@ -31,5 +33,5 @@ Les définitions, formules et limites figurent dans la rubrique « Documentation
 ## Limites à connaître
 
 - Le site est statique : il n'y a ni base de données ni comptes utilisateurs. Les imports de la page Administration restent dans le navigateur.
-- Le script Earth Engine qui a produit les résultats forestiers n'est pas encore dans le dépôt.
+- Avant tout nouvel export Earth Engine, exécutez le contrôle du script (section 7) et vérifiez les écarts avec les valeurs publiées.
 - Le nombre d'alertes par CFCL n'est pas calculé.
