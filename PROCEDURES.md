@@ -50,7 +50,15 @@ Dans `data/config.json`, ajoutez les lignes suivantes avec vos informations, san
 }
 ```
 
-## 7. Règles de sécurité
+## 7. Feux actifs (NASA FIRMS)
+
+La mise à jour de chaque nuit lit les feux des 30 derniers jours avec la clé enregistrée dans le secret `FIRMS_MAP_KEY`.
+
+1. Pour vérifier : ouvrez https://github.com/smombalingo-snsf/SNSF-CFCL/actions, puis la dernière exécution, puis **deploy**, puis l'étape **Mettre à jour les feux actifs (FIRMS)**. La dernière ligne donne le nombre de détections.
+2. Pour changer la clé : **Settings**, **Secrets and variables**, **Actions**, puis le crayon à côté de `FIRMS_MAP_KEY`.
+3. Si la clé est refusée ou si FIRMS ne répond pas, le site garde les derniers feux publiés. Les dates affichées dans la légende indiquent leur âge.
+
+## 8. Règles de sécurité
 
 - N'écrivez jamais de mot de passe ni de clé d'accès dans un fichier du dépôt : il est public.
 - N'ajoutez que des données dont la publication est autorisée par les communautés et par la source.

@@ -16,6 +16,7 @@ Le site présente, pour chaque CFCL dotée d'un polygone dans GeoCFCL, la forêt
 | `data/cfcl_hansen.csv`, `_seuil10`, `_seuil50` | Résultats forestiers Hansen GFC v1.13 (seuils de couvert 30, 10 et 50 %) |
 | `data/config.json` | Lien Earth Engine et informations institutionnelles |
 | `scripts/update_cfcl.py` | Mise à jour du catalogue depuis l'API GeoCFCL |
+| `scripts/update_feux.py` | Feux actifs NASA FIRMS dans les CFCL et à moins de 5 km (`data/feux.json`, produit à chaque publication, non enregistré dans le dépôt) |
 | `gee/cfcl_couverture_forestiere.js` | Calcul Earth Engine des trois fichiers de résultats |
 | `gee/application_carte.js` | Carte Earth Engine liée au site |
 | `.github/workflows/deploy.yml` | Mise à jour chaque nuit et publication |
@@ -26,6 +27,7 @@ Le site présente, pour chaque CFCL dotée d'un polygone dans GeoCFCL, la forêt
 - GeoCFCL : https://rdc.geocfcl.org/
 - Hansen Global Forest Change v1.13 (UMD/GLAD, Google, USGS, NASA). Hansen et al. (2013), https://doi.org/10.1126/science.1244693
 - Global Forest Watch : pertes et alertes intégrées, affichage seulement (CC BY 4.0)
+- NASA FIRMS : feux actifs VIIRS 375 m, temps quasi réel (https://firms.modaps.eosdis.nasa.gov/)
 - Fonds de carte : OpenStreetMap, Esri World Imagery
 
 Les définitions, formules et limites figurent dans la rubrique « Documentation » du site.
