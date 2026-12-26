@@ -29,7 +29,8 @@ SRC_FILE = os.environ.get("CFCL_SOURCE_FILE")
 TOL = 0.0003  # degrés
 KEEP = ["id", "name", "province", "territory", "sector", "group", "supporting_org",
         "supporting_org_2", "supporting_org_3", "application_stage", "status",
-        "approval_date", "area", "smp_approved", "year_of_approval", "concession_status", "smp_approval_date"]
+        "approval_date", "area", "smp_approved", "year_of_approval", "concession_status", "smp_approval_date",
+        "community_name"]
 
 
 def rnd(c):
