@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # enregistrer dans le dépôt le dernier instantané valide du catalogue
   pages: write
   id-token: write
 
@@ -27,16 +27,33 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # 1. Lecture de GeoCFCL. En cas d'échec, data/ garde le dernier instantané enregistré dans le dépôt.
+      - name: Mettre à jour le catalogue GeoCFCL
+        id: catalogue
+        continue-on-error: true
+        run: |
+          pip install "shapely>=2,<3"
+          python scripts/update_cfcl.py
+      # 2. Sauvegarde dans le dépôt, uniquement si le catalogue a changé.
+      - name: Enregistrer l'instantané et le journal
+        if: steps.catalogue.outputs.change == 'oui'
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/cfcl_api.json data/historique_catalogue.csv
+          git commit -m "Catalogue GeoCFCL : instantané du $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      # 3. Table Earth Engine : reprise de la version en ligne si elle n'a pas pu être recalculée.
       - name: Assembler le site
         run: |
           mkdir -p _site/data
           cp index.html _site/
-          cp -r data/. _site/data/ 2>/dev/null || true
-      - name: Instantané des données GeoCFCL
-        continue-on-error: true   # en cas d'échec, le site est déployé avec les données déjà présentes
-        run: |
-          pip install shapely
-          CFCL_OUT=_site/data/cfcl_api.json python scripts/update_cfcl.py
+          cp -r data/. _site/data/
+          if [ ! -f _site/data/cfcl_gee.csv ]; then
+            curl -fsSL -o _site/data/cfcl_gee.csv "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/data/cfcl_gee.csv" || rm -f _site/data/cfcl_gee.csv
+          fi
       - uses: actions/configure-pages@v5
       - name: Envoyer le site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
