@@ -34,6 +34,12 @@ jobs:
         run: |
           pip install "shapely>=2,<3"
           python scripts/update_cfcl.py
+      # 1 bis. Feux actifs NASA FIRMS. La clé reste dans les secrets du dépôt, jamais dans le code ni dans le site.
+      - name: Mettre à jour les feux actifs (FIRMS)
+        continue-on-error: true
+        env:
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+        run: python scripts/update_feux.py
       # 2. Sauvegarde dans le dépôt, uniquement si le catalogue a changé.
       - name: Enregistrer l'instantané et le journal
         if: steps.catalogue.outputs.change == 'oui'
@@ -45,15 +51,17 @@ jobs:
           git commit -m "Catalogue GeoCFCL : instantané du $(date -u +%F)"
           git pull --rebase origin main
           git push origin HEAD:main
-      # 3. Table Earth Engine : reprise de la version en ligne si elle n'a pas pu être recalculée.
+      # 3. Table Earth Engine et feux : reprise de la version en ligne s'ils n'ont pas pu être recalculés.
       - name: Assembler le site
         run: |
           mkdir -p _site/data
           cp index.html _site/
           cp -r data/. _site/data/
-          if [ ! -f _site/data/cfcl_gee.csv ]; then
-            curl -fsSL -o _site/data/cfcl_gee.csv "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/data/cfcl_gee.csv" || rm -f _site/data/cfcl_gee.csv
-          fi
+          for f in cfcl_gee.csv feux.json; do
+            if [ ! -f "_site/data/$f" ]; then
+              curl -fsSL -o "_site/data/$f" "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/data/$f" || rm -f "_site/data/$f"
+            fi
+          done
       - uses: actions/configure-pages@v5
       - name: Envoyer le site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
