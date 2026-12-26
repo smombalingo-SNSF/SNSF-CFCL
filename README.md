@@ -1,2 +1,35 @@
 # SNSF-CFCL
-Plateforme nationale, dédiée au suivi spatio-temporel des forêts, à l'analyse des changements du couvert forestier, à la détection des pertes et gains forestiers et à l'évaluation de la dynamique forestière des Concessions forestières des communautés locales (CFCL), notamment selon leur statut de Plan Simple de Gestion (PSG).
+
+Système national de surveillance forestière des Concessions forestières des communautés locales (CFCL) de la République démocratique du Congo.
+
+Site : https://smombalingo-snsf.github.io/SNSF-CFCL/
+
+Le site présente, pour chaque CFCL dotée d'un polygone dans GeoCFCL, la forêt estimée en 2000, les pertes annuelles de couvert arboré de 2001 à 2025 et le gain 2000–2012, avec une lecture selon le statut du plan simple de gestion (PSG). Les résultats sont descriptifs et n'établissent aucun effet causal.
+
+## Contenu du dépôt
+
+| Élément | Rôle |
+| --- | --- |
+| `index.html` | Tout le site (HTML, CSS, JavaScript) |
+| `data/cfcl_api.json` | Dernier instantané valide de GeoCFCL (catalogue et polygones simplifiés) |
+| `data/historique_catalogue.csv` | Journal des changements du catalogue |
+| `data/cfcl_hansen.csv`, `_seuil10`, `_seuil50` | Résultats forestiers Hansen GFC v1.13 (seuils de couvert 30, 10 et 50 %) |
+| `data/config.json` | Lien Earth Engine et informations institutionnelles |
+| `scripts/update_cfcl.py` | Mise à jour du catalogue depuis l'API GeoCFCL |
+| `.github/workflows/deploy.yml` | Mise à jour chaque nuit et publication |
+| `PROCEDURES.md` | Mise en ligne, sauvegarde, retour à une version précédente |
+
+## Sources
+
+- GeoCFCL : https://rdc.geocfcl.org/
+- Hansen Global Forest Change v1.13 (UMD/GLAD, Google, USGS, NASA). Hansen et al. (2013), https://doi.org/10.1126/science.1244693
+- Global Forest Watch : pertes et alertes intégrées, affichage seulement (CC BY 4.0)
+- Fonds de carte : OpenStreetMap, Esri World Imagery
+
+Les définitions, formules et limites figurent dans la rubrique « Documentation » du site.
+
+## Limites à connaître
+
+- Le site est statique : il n'y a ni base de données ni comptes utilisateurs. Les imports de la page Administration restent dans le navigateur.
+- Le script Earth Engine qui a produit les résultats forestiers n'est pas encore dans le dépôt.
+- Le nombre d'alertes par CFCL n'est pas calculé.
