@@ -3,7 +3,7 @@
 
 Dépendance : shapely >= 2 (installe aussi numpy). CRS : WGS 84 (EPSG:4326) ; heures en UTC.
 Source : https://firms.modaps.eosdis.nasa.gov/api/area/ (données en temps quasi réel, satellites
-Suomi NPP, NOAA-20 et NOAA-21 ; 5 jours au plus par requête, donc 6 requêtes par satellite).
+NOAA-20 et NOAA-21 ; 5 jours au plus par requête, donc 6 requêtes par satellite).
 Traitement : distance de chaque détection (centre du pixel) au polygone simplifié de l'instantané
 GeoCFCL, en projection locale équirectangulaire. Aucune détection n'est inventée ni complétée.
 Limite : une détection est une anomalie thermique, pas forcément un feu de forêt.
@@ -29,7 +29,8 @@ from shapely.geometry import shape
 API = os.environ.get("FEUX_API", "https://firms.modaps.eosdis.nasa.gov/api/area/csv")
 CAT = os.environ.get("CFCL_OUT", "data/cfcl_api.json")
 OUT = os.environ.get("FEUX_OUT", "data/feux.json")
-SATS = [("VIIRS_SNPP_NRT", "Suomi NPP"), ("VIIRS_NOAA20_NRT", "NOAA-20"), ("VIIRS_NOAA21_NRT", "NOAA-21")]
+# Suomi NPP n'est plus lu : la NASA a arrêté sa diffusion dans FIRMS au début de novembre 2026
+SATS = [("VIIRS_NOAA20_NRT", "NOAA-20"), ("VIIRS_NOAA21_NRT", "NOAA-21")]
 JOURS, PAS, TAMPON_KM = 30, 5, 5.0
 CHAMPS = ("latitude", "longitude", "acq_date", "acq_time", "confidence", "frp")
 
@@ -88,7 +89,7 @@ def main():
     zone = ",".join(f"{v:.2f}" for v in (b[:, 0].min() - .1, b[:, 1].min() - .1, b[:, 2].max() + .1, b[:, 3].max() + .1))
     fin = dt.datetime.now(dt.timezone.utc).date()
     debut = fin - dt.timedelta(days=JOURS - 1)
-    pts, vus, sats_ok, sats_ko = [], set(), [], []
+    pts, vus, sats_ok, sats_ko, etats = [], set(), [], [], []
     for s, (sat, nom) in enumerate(SATS):
         lignes, complet = [], True
         for d in range(0, JOURS, PAS):
@@ -115,7 +116,10 @@ def main():
             if 0 <= j < JOURS and p[:5] not in vus:
                 vus.add(p[:5])
                 pts.append(p)
-        print(f"{nom} : {len(lignes)} détections lues dans la zone")
+        # état du satellite : 0 détection dans toute la zone sur 30 jours est anormal, le site le signale
+        etats.append({"nom": nom, "n": len(lignes), "dernier": max((r["acq_date"] for r in lignes), default=None)})
+        print(f"{nom} : {len(lignes)} détections lues dans la zone"
+              + ("" if lignes else " ; ATTENTION, aucune détection sur la période"))
     if not sats_ok:
         print("Aucun satellite complet : feux non mis à jour.")
         return 1
@@ -145,7 +149,7 @@ def main():
         F.append([round(lon, 5), round(lat, 5), j, h, s, c, frp, 0 if i in dedans else round(max(proche[i][0], .1), 1), ids])
     res = {"generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
            "source": "NASA FIRMS, VIIRS 375 m, temps quasi réel", "debut": debut.isoformat(), "fin": fin.isoformat(),
-           "tampon_km": TAMPON_KM, "satellites": sats_ok, "satellites_absents": sats_ko,
+           "tampon_km": TAMPON_KM, "satellites": sats_ok, "satellites_absents": sats_ko, "satellites_etat": etats,
            "champs": ["lon", "lat", "jour", "heure_utc", "satellite", "confiance", "frp_mw", "distance_km", "cfcl"],
            "feux": F}
     os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
