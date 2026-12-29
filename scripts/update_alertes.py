@@ -15,6 +15,7 @@ Variables : GFW_API_KEY, GFW_ORIGINE (domaine déclaré avec la clé), ALERTES_A
 import datetime as dt
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -47,16 +48,23 @@ def appel(url, cle, corps=None, essais=3):
             with urllib.request.urlopen(req, timeout=120) as r:
                 return json.load(r)["data"]
         except urllib.error.HTTPError as e:
-            if e.code in (401, 403):
-                raise CleRefusee from None
-            err = f"HTTP {e.code} {e.read()[:200].decode('utf-8', 'replace')}"
-            if e.code in (400, 422):  # requête refusée : la répéter ne sert à rien
+            msg = " ".join(e.read()[:300].decode("utf-8", "replace").replace(cle, "***").split())
+            err = f"HTTP {e.code} {msg}"
+            if e.code == 401 or (e.code == 403 and "api key" in msg.lower()):
+                raise CleRefusee(err) from None
+            if e.code in (400, 403, 422):  # requête refusée : la répéter ne sert à rien
                 break
         except Exception as e:  # réseau, délai dépassé, JSON inattendu
             err = type(e).__name__
         if i < essais - 1:
             time.sleep(5 * (i + 1))
     raise RuntimeError(err)
+
+
+def refus(cle, e):
+    """Aide au diagnostic : forme de la clé reçue et réponse du service, jamais la valeur."""
+    forme = "attendu" if re.fullmatch(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", cle) else "inattendu"
+    print(f"Clé GFW refusée : vérifier le secret GFW_API_KEY. Format {forme}, {len(cle)} caractères (36 attendus). Réponse : {e}")
 
 
 def polygones():
@@ -104,8 +112,8 @@ def main():
     sql = (f"SELECT {J}, {C}, COUNT(*) FROM results WHERE {J} >= '{debut}' AND {J} <= '{fin}' GROUP BY {J}, {C}")
     try:  # version figée : toutes les CFCL sont lues dans la même édition du jeu de données
         version = appel(f"{API}/latest", cle)["version"]
-    except CleRefusee:
-        print("Clé GFW refusée : vérifier le secret GFW_API_KEY (validité, domaine déclaré).")
+    except CleRefusee as e:
+        refus(cle, e)
         return 1
     except (RuntimeError, KeyError, TypeError) as e:
         print("Version du jeu d'alertes illisible :", e)
@@ -123,8 +131,8 @@ def main():
     try:
         with ThreadPoolExecutor(4) as ex:
             R = list(ex.map(une, P.items()))
-    except CleRefusee:
-        print("Clé GFW refusée : vérifier le secret GFW_API_KEY (validité, domaine déclaré).")
+    except CleRefusee as e:
+        refus(cle, e)
         return 1
     ko = [(i, e) for i, r, e in R if r is None]
     for i, e in ko[:10]:
