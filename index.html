@@ -55,6 +55,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,selec
 .about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);padding:0;overflow:hidden;margin-top:18px}.about img{width:100%;height:100%;min-height:240px;object-fit:cover;display:block}.about .tx{padding:22px 26px}.about ul{margin:8px 0 0;padding-left:20px}.about li{margin:4px 0}
 @media(max-width:700px){.about{grid-template-columns:1fr}.hero{padding:34px 18px 22px}.hero h1{font-size:26px}}
 .doc{max-width:900px}.doc h2{margin:28px 0 8px;font-size:19px;color:var(--pri);border-bottom:1px solid var(--line);padding-bottom:4px}.doc h3{font-size:15px;margin:16px 0 4px}.doc p,.doc li{line-height:1.6}.doc ul,.doc ol{padding-left:22px}.doc code,.doc .fx{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--acc);padding:1px 5px;border-radius:4px}.doc .fx{display:block;padding:8px 12px;margin:8px 0;overflow-x:auto;white-space:pre-wrap}.doc th{cursor:default}.doc tbody tr{cursor:default}.doc tbody tr:hover{background:none}.doc td,.doc th{vertical-align:top;font-size:13.5px}.doc .toc{columns:2;column-gap:24px;font-size:14px}.doc .toc a{color:var(--pri)}
+.org{display:flex;align-items:center;gap:14px;margin:0 0 14px;color:var(--txt);line-height:1.35}.org img{width:60px;height:60px;flex:none}.org small{display:block;color:var(--mut);font-size:13px}.org b{font-size:16px}#ho{margin:22px 0 0}
 footer{max-width:1200px;margin:8px auto 0;padding:18px 20px 30px;border-top:1px solid var(--line);color:var(--mut);font-size:12.5px;line-height:1.7}footer a{color:var(--pri)}
 .skip{position:absolute;left:-999px;top:0;background:var(--pri);color:#fff;padding:8px 14px;z-index:1000;border-radius:0 0 6px 0}.skip:focus{left:0}
 :focus-visible{outline:2px solid var(--pri2);outline-offset:2px}.brand{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--pri);text-decoration:none}
@@ -123,7 +124,7 @@ body.vc{height:100dvh;overflow:hidden}body.vc main{max-width:none;padding:0}body
 <section class="view" id="v-accueil">
 <div class="ah plein"><div><h1>Surveiller les forêts des communautés locales de la RDC</h1><p class="lead">Localisation, couverture forestière, pertes annuelles et plans simples de gestion des concessions forestières des communautés locales (CFCL).</p>
 <form id="hf"><label for="hq">Trouver une concession</label><input id="hq" list="noms" placeholder="Nom de la CFCL" autocomplete="off"><button class="btn">Rechercher</button></form><datalist id="noms"></datalist>
-<div class="lk"><a href="#carte">Ouvrir la carte interactive</a><a href="#tableau">Voir le tableau de bord</a></div></div>
+<div class="lk"><a href="#carte">Ouvrir la carte interactive</a><a href="#tableau">Voir le tableau de bord</a></div><div class="org" id="ho" hidden></div></div>
 <div id="cn" role="group" aria-label="Nombre de CFCL et initiatives par province"></div></div>
 <div class="bl"><h2>Situation nationale</h2><div class="kg" id="hs"></div><div id="hp"></div><p class="mut" id="acc" style="font-size:14px;margin:16px 0 0"></p></div>
 <div class="bl duo"><div><h2 style="margin-bottom:4px">Pertes annuelles de couvert arboré</h2><div id="hl"></div></div><div class="act"><h2>Actualités des données</h2><div id="ha"></div></div></div>
@@ -218,7 +219,7 @@ Forêt restante estimée (ha) = forêt 2000 − pertes cumulées (gain non inclu
 <p><a href="https://github.com/smombalingo-SNSF/SNSF-CFCL" target="_blank" rel="noopener">Dépôt du projet (GitHub)</a></p>
 <h2 id="m10">10. Référence et citation</h2><p>Hansen, M. C., Potapov, P. V., Moore, R., Hancher, M., Turubanova, S. A., Tyukavina, A., Thau, D., Stehman, S. V., Goetz, S. J., Loveland, T. R., Kommareddy, A., Egorov, A., Chini, L., Justice, C. O. et Townshend, J. R. G. (2013). High-resolution global maps of 21st-century forest cover change. <i>Science</i>, 342(6160), 850–853. <a href="https://doi.org/10.1126/science.1244693" target="_blank" rel="noopener">https://doi.org/10.1126/science.1244693</a></p>
 <p>Pour citer cette plateforme (champs entre crochets à compléter par le responsable de la publication) :</p><span class="fx" id="m-cite"></span>
-<h2 id="m11">11. Responsabilité et contact</h2><div class="card tw"><table><tbody id="m-inst"></tbody></table></div><p class="mut" style="font-size:13px">Ces informations sont renseignées dans <code>data/config.json</code> (clés <code>organisme</code>, <code>responsable</code>, <code>contact</code>, <code>licence</code>). Tant qu’elles sont vides, elles sont signalées comme à compléter.</p>
+<h2 id="m11">11. Responsabilité et contact</h2><div class="card tw"><table><tbody id="m-inst"></tbody></table></div><p class="mut" style="font-size:13px">Ces informations sont renseignées dans <code>data/config.json</code> (clés <code>organisme</code>, <code>responsable</code>, <code>contact</code>, <code>licence</code>, <code>logo</code>). Tant qu’elles sont vides, elles sont signalées comme à compléter.</p>
 </div></section>
 <section class="view" id="v-admin"><h1>Administration</h1><p class="mut" style="max-width:820px">Rien de ce qui est fait ici ne modifie le site public : les imports restent dans votre navigateur. Seules les personnes autorisées sur le dépôt GitHub peuvent changer les données publiées.</p>
  <div class="card"><h2>Importer des CFCL (CSV)</h2><p class="mut">Colonnes reconnues : nom, province, territoire, superficie_ha, annee_attribution, statut_attribution, statut_psg. Séparateur « ; » ou « , » ; champs entre guillemets acceptés. Un PSG non renseigné est classé « PSG inconnu ». Les données restent dans votre navigateur et remplacent l’affichage de GeoCFCL jusqu’à ce que vous les vidiez.</p>
@@ -230,7 +231,7 @@ Forêt restante estimée (ha) = forêt 2000 − pertes cumulées (gain non inclu
 </section>
 <div id="rpt"></div>
 </main>
-<footer><div>Sources : GeoCFCL (rdc.geocfcl.org) · Hansen/UMD/Google/USGS/NASA, Global Forest Change v1.13 · perte de couvert arboré : Global Forest Watch (CC BY 4.0) · fonds de carte © OpenStreetMap et Esri.</div><div><a href="#methode">Méthodologie et sources</a> · <a href="https://github.com/smombalingo-SNSF/SNSF-CFCL" target="_blank" rel="noopener">Code source et scripts</a><span id="ft-inst"></span></div><div id="ft-ver"></div></footer>
+<footer><div class="org" id="ft-org" hidden></div><div>Sources : GeoCFCL (rdc.geocfcl.org) · Hansen/UMD/Google/USGS/NASA, Global Forest Change v1.13 · perte de couvert arboré : Global Forest Watch (CC BY 4.0) · fonds de carte © OpenStreetMap et Esri.</div><div><a href="#methode">Méthodologie et sources</a> · <a href="https://github.com/smombalingo-SNSF/SNSF-CFCL" target="_blank" rel="noopener">Code source et scripts</a><span id="ft-inst"></span></div><div id="ft-ver"></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous"></script>
 <script>/* secours si le premier serveur ne répond pas : même fichier, même empreinte */if(!window.L)document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous"><\/script>')</script>
@@ -932,7 +933,9 @@ const jumTxt=r=>jumelles(r.id).map(x=>x.nom+" (id "+x.id+")").join(", ");
 let CFG={};const SITE_VER="2026-12-29",SITE_NUM="2.5.0";
 function instSync(){const k=[["organisme","Organisme responsable"],["responsable","Responsable de la publication"],["contact","Contact"],["licence","Licence des données et du site"]],g=x=>CFG&&typeof CFG[x]==="string"?CFG[x].trim():"";
 $("#m-inst").innerHTML=k.map(([x,l])=>`<tr><th scope="row" style="width:34%">${l}</th><td>${g(x)?esc(g(x)):"<i>à compléter</i>"}</td></tr>`).join("");
-$("#ft-inst").textContent=[g("organisme"),g("contact")].filter(Boolean).map(x=>" · "+x).join("");
+$("#ft-inst").textContent=[g("responsable"),g("contact")].filter(Boolean).map(x=>" · "+x).join("");
+/* organisme responsable et logo : data/config.json (clés « organisme » et « logo ») ; rien n'est affiché sans organisme */
+const og=g("organisme"),lg=/^data\/[\w.-]+$/.test(g("logo"))?`<img src="${g("logo")}" alt="" width="60" height="60">`:"";["#ho","#ft-org"].forEach(q=>{const e=$(q);e.hidden=!og;e.innerHTML=og?`${lg}<span><small>Organisme responsable</small><b>${esc(og)}</b></span>`:""});
 $("#m-cite").textContent=(g("organisme")||"[auteur ou organisme]")+" ("+SITE_VER.slice(0,4)+"). Système national de surveillance forestière des CFCL — RDC [plateforme en ligne]. "+location.origin+location.pathname+" (consulté le "+new Date().toLocaleDateString("fr-FR")+").";
 verSync()}
 function verSync(){const v=$("#ft-ver");if(v)v.textContent="Version "+SITE_NUM+" du site : "+new Date(SITE_VER).toLocaleDateString("fr-FR")+(typeof UPD!=="undefined"&&UPD?" · données GeoCFCL au "+new Date(UPD).toLocaleDateString("fr-FR"):"")+" · Résultats descriptifs, sans interprétation causale."}
