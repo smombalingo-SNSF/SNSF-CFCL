@@ -13,6 +13,7 @@ En cas d'échec général, aucun fichier n'est écrit : le site garde la derniè
 Variables : GFW_API_KEY, GFW_ORIGINE (domaine déclaré avec la clé), ALERTES_API, ALERTES_OUT, CFCL_OUT.
 """
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -62,9 +63,10 @@ def appel(url, cle, corps=None, essais=3):
 
 
 def refus(cle, e):
-    """Aide au diagnostic : forme de la clé reçue et réponse du service, jamais la valeur."""
+    """Aide au diagnostic : forme et empreinte (SHA-256 tronqué) de la clé reçue, réponse du service ; jamais la valeur."""
     forme = "attendu" if re.fullmatch(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", cle) else "inattendu"
-    print(f"Clé GFW refusée : vérifier le secret GFW_API_KEY. Format {forme}, {len(cle)} caractères (36 attendus). Réponse : {e}")
+    print(f"Clé GFW refusée : vérifier le secret GFW_API_KEY. Format {forme}, {len(cle)} caractères (36 attendus), "
+          f"empreinte {hashlib.sha256(cle.encode()).hexdigest()[:8]}. Réponse : {e}")
 
 
 def polygones():
