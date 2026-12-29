@@ -40,9 +40,17 @@ class CleRefusee(Exception):
     pass
 
 
+class EnTete(str):
+    """Nom d'en-tête envoyé tel quel : urllib écrit « X-Api-Key », alors que l'API GFW n'accepte que « x-api-key »."""
+    def capitalize(self):
+        return self
+
+    title = capitalize
+
+
 def appel(url, cle, corps=None, essais=3):
     """Appel de l'API ; renvoie le champ « data ». La clé n'est transmise que dans l'en-tête."""
-    h = {"User-Agent": "SNSF-CFCL-snapshot/1.0", "Content-Type": "application/json", "x-api-key": cle, "Origin": ORIGINE}
+    h = {"User-Agent": "SNSF-CFCL-snapshot/1.0", "Content-Type": "application/json", EnTete("x-api-key"): cle, "Origin": ORIGINE}
     for i in range(essais):
         try:
             req = urllib.request.Request(url, headers=h, data=None if corps is None else json.dumps(corps).encode())
