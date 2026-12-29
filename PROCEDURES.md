@@ -34,7 +34,7 @@ La même méthode vaut pour un fichier de données : remplacez `index.html` par 
 2. Relancez le calcul et exportez les trois fichiers CSV.
 3. Vérifiez que les noms et les colonnes sont identiques à ceux des fichiers existants : `cfcl_hansen.csv`, `cfcl_hansen_seuil10.csv`, `cfcl_hansen_seuil50.csv`.
 4. Mettez-les en ligne dans `data`.
-5. Ouvrez la page Administration du site : le diagnostic ne doit signaler ni « Calcul non effectué » nouveau, ni « Nom incohérent ».
+5. Ouvrez la page Administration, absente du menu : https://smombalingo-snsf.github.io/SNSF-CFCL/#admin. Le diagnostic ne doit signaler ni « Calcul non effectué » nouveau, ni « Nom incohérent ».
 
 ## 6. Renseigner le responsable du site
 
