@@ -1,5 +1,7 @@
 {
   "gee_app": "https://samuel-500506.projects.earthengine.app/view/cloudsamuel-500506snsf-cfcl-carte",
   "organisme": "Nexus Geo Engineering",
-  "logo": "data/logo.png"
+  "logo": "data/logo.png",
+  "mention": "Initiative de Nexus Geo Engineering, sans caractère officiel",
+  "contact": "mombalingosammy@gmail.com ; +243 818 470 248"
 }

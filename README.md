@@ -1,6 +1,6 @@
 # SNSF-CFCL
 
-Système national de surveillance forestière des Concessions forestières des communautés locales (CFCL) de la République démocratique du Congo.
+Plateforme de suivi forestier des concessions forestières des communautés locales (CFCL) de la République démocratique du Congo. Initiative de Nexus Geo Engineering, sans caractère officiel.
 
 Site : https://smombalingo-snsf.github.io/SNSF-CFCL/
 
